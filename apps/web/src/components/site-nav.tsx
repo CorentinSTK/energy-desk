@@ -47,9 +47,9 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative shrink-0 rounded-md px-2 py-1.5 whitespace-nowrap transition-colors sm:px-2.5",
+        "relative shrink-0 rounded-md px-1.5 py-1.5 whitespace-nowrap transition-colors xl:px-2.5",
         active
-          ? "bg-muted text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary sm:after:inset-x-2.5"
+          ? "bg-muted text-foreground after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary xl:after:inset-x-2.5"
           : "text-text-secondary hover:bg-muted hover:text-foreground",
       )}
     >
@@ -63,15 +63,15 @@ export function SiteNav() {
   const pathname = usePathname();
   return (
     <>
-      {/* Wide screens: inline links. */}
+      {/* From 860 px wide: inline links (tighter below 1280 px so they fit). */}
       <nav
         aria-label="Main"
-        className="hidden min-w-0 items-center overflow-x-auto text-sm lg:flex"
+        className="hidden min-w-0 items-center overflow-x-auto text-[13px] min-[860px]:flex xl:text-sm"
       >
         {MARKETS.map((item) => (
           <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
         ))}
-        <span aria-hidden className="mx-2 h-4 w-px shrink-0 bg-border" />
+        <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border xl:mx-2" />
         {TOOLS.map((item) => (
           <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
         ))}
@@ -127,7 +127,7 @@ function MobileNav({ pathname }: { pathname: string }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu">
+        <Button variant="ghost" size="icon" className="min-[860px]:hidden" aria-label="Open menu">
           <MenuIcon />
         </Button>
       </SheetTrigger>
