@@ -122,10 +122,10 @@ def run_model(
     else:
         now = datetime.now(UTC)
         issued = args.date or scheduled_issue_date(now)
-        if registry.issued_live_on(conn, model, issued):
-            print(f"[{model.id} v{model.version}] already issued on {issued}: nothing added")
-            return
         forecasts = issue(conn, model, history, issued)
+        if registry.already_issued(conn, model, forecasts):
+            print(f"[{model.id} v{model.version}] already issued for {issued}: nothing added")
+            return
         if not args.dry_run:
             registry.insert_live(conn, model, forecasts, issued_at=now)
     print_forecasts(model, forecasts)

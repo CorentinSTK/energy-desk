@@ -33,6 +33,20 @@ def test_live_forecasts_keep_the_real_issue_time(
     assert not registry.issued_live_on(conn, model, date(2026, 11, 1))
 
 
+def test_a_late_run_is_matched_on_target_and_horizon(
+    conn: psycopg.Connection, model: EuStorage30d
+) -> None:
+    # Issued for 27 Nov by a run GitHub started at 04:05 on 28 Nov.
+    late = datetime(2026, 11, 28, 4, 5, tzinfo=UTC)
+    issued_27 = Forecast(date(2026, 11, 27), date(2026, 12, 27), 30, 53.7, {})
+    registry.insert_live(conn, model, [issued_27], issued_at=late)
+    # The forecast for 28 Nov (another target) is not a duplicate, though issued_at is also 28 Nov.
+    issued_28 = Forecast(date(2026, 11, 28), date(2026, 12, 28), 30, 53.1, {})
+    assert not registry.already_issued(conn, model, [issued_28])
+    assert registry.already_issued(conn, model, [issued_27])
+    assert not registry.already_issued(conn, model, [])
+
+
 def test_backtests_are_stamped_at_midnight_of_their_simulated_date(
     conn: psycopg.Connection, model: EuStorage30d
 ) -> None:
