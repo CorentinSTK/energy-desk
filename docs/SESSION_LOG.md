@@ -697,3 +697,7 @@ Still open:
 - 29 Nov scheduled run: GitHub "startup_failure" (no job started, workflow unchanged, ingest ran an
   hour earlier): treated as a GitHub-side incident; the run was dispatched by hand.
 - EIA API back since 27 Nov; the circuit breaker was not needed again.
+- Duplicate-issue guard fixed: it compared the run's clock date (`issued_at`), so a late run that
+  issued for the previous evening blocked the next day's issue (seen when re-running the missed
+  28 Nov slot). It now checks whether a live forecast already exists for the same target and
+  horizon (`registry.already_issued`), with a DB test.

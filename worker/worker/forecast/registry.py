@@ -78,6 +78,23 @@ def replace_backtest(conn: psycopg.Connection, model: Model, forecasts: Sequence
     return len(forecasts)
 
 
+def already_issued(conn: psycopg.Connection, model: Model, forecasts: Sequence[Forecast]) -> bool:
+    """Whether a live forecast of this model version already exists for one of these (target,
+    horizon) pairs. Keyed on what is forecast, not on the run's clock: a run GitHub starts after
+    midnight still belongs to the previous evening's issue (see __main__.scheduled_issue_date)."""
+    if not forecasts:
+        return False
+    pairs = [(_timestamp(f.target), f.horizon) for f in forecasts]
+    row = conn.execute(
+        "select exists (select 1 from market.forecasts f"
+        " join unnest(%s::timestamptz[], %s::int[]) as p(target_ts, horizon)"
+        "   on f.target_ts = p.target_ts and f.horizon = p.horizon"
+        " where f.model_id = %s and f.version = %s and f.kind = 'live')",
+        ([t for t, _ in pairs], [h for _, h in pairs], model.id, model.version),
+    ).fetchone()
+    return bool(row and row[0])
+
+
 def issued_live_on(conn: psycopg.Connection, model: Model, day: date) -> bool:
     """Whether this model version already issued live forecasts on `day` (UTC)."""
     row = conn.execute(
@@ -92,7 +109,7 @@ def insert_live(
     conn: psycopg.Connection, model: Model, forecasts: Sequence[Forecast], issued_at: datetime
 ) -> int:
     """Store live forecasts with the real time they were made. One issue per model and day: the
-    caller checks `issued_live_on` first, so a re-run never adds a second set."""
+    caller checks `already_issued` first, so a re-run never adds a second set."""
     with conn.cursor() as cur:
         cur.executemany(INSERT, [_row(model, "live", f, issued_at) for f in forecasts])
         return len(forecasts)
