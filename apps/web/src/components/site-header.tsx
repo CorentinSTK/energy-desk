@@ -28,7 +28,7 @@ function LogoMark() {
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4">
+      <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3 px-4">
         <Link href="/" className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
           <LogoMark />
           <span>Energy Desk</span>
