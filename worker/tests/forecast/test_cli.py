@@ -26,3 +26,36 @@ def test_a_late_scheduled_run_keeps_the_evening_issue_date() -> None:
 
     assert scheduled_issue_date(datetime(2026, 11, 25, 22, 31, tzinfo=UTC)) == date(2026, 11, 25)
     assert scheduled_issue_date(datetime(2026, 11, 26, 4, 15, tzinfo=UTC)) == date(2026, 11, 25)
+
+
+def test_one_failing_model_does_not_stop_the_others(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import argparse
+
+    from worker.forecast import __main__ as cli
+
+    ran: list[str] = []
+
+    class FakeConn:
+        def __enter__(self):  # type: ignore[no-untyped-def]
+            return self
+
+        def __exit__(self, *exc):  # type: ignore[no-untyped-def]
+            return False
+
+        def rollback(self) -> None:
+            pass
+
+    def build(ids, history, live):  # type: ignore[no-untyped-def]
+        if ids[0] == "fr_power_demand":
+            raise TimeoutError("weather forecast API did not answer")
+        return [type("M", (), {"id": ids[0]})()]
+
+    monkeypatch.setattr(cli, "require", lambda value, name: "postgresql://x")
+    monkeypatch.setattr("worker.forecast.__main__.psycopg.connect", lambda url: FakeConn())
+    monkeypatch.setattr("worker.forecast.registry.load_history", lambda conn, codes: None)
+    monkeypatch.setattr(cli, "build_models", build)
+    monkeypatch.setattr(cli, "run_model", lambda conn, model, history, args: ran.append(model.id))
+    args = argparse.Namespace(model="all", backtest=False, dry_run=True, date=None)
+    assert cli.run(args) == 1
+    assert "fr_power_demand" not in ran
+    assert "eu_storage_30d" in ran and "de_lu_da_price" in ran
