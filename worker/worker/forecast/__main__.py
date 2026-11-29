@@ -88,33 +88,49 @@ def print_forecasts(model: Model, forecasts: Sequence[Forecast]) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
+    """Each model is built and run on its own: a failing input (e.g. the weather forecast API)
+    stops only the models that need it. Any failure makes the exit code 1, so the run shows red."""
     ids = list(MODEL_CLASSES) if args.model == "all" else [args.model]
     url = require(get_settings().database_url, "DATABASE_URL")
+    failed: list[str] = []
     with psycopg.connect(url) as conn:
         codes = {code for model_id in ids for code in model_inputs(model_id)}
         history = registry.load_history(conn, codes)
-        for model in build_models(ids, history, live=not args.backtest):
-            if not args.dry_run:
-                registry.sync_model(conn, model)
-            if args.backtest:
-                forecasts = run_backtest(model, history, args.since, args.until)
-                if not args.dry_run:
-                    registry.replace_backtest(conn, model, forecasts)
-            else:
-                now = datetime.now(UTC)
-                issued = args.date or scheduled_issue_date(now)
-                if registry.issued_live_on(conn, model, issued):
-                    print(
-                        f"[{model.id} v{model.version}] already issued on {issued}: nothing added"
-                    )
-                    continue
-                forecasts = issue(conn, model, history, issued)
-                if not args.dry_run:
-                    registry.insert_live(conn, model, forecasts, issued_at=now)
-            print_forecasts(model, forecasts)
-            if not args.dry_run:
-                conn.commit()
+        for model_id in ids:
+            try:
+                [model] = build_models([model_id], history, live=not args.backtest)
+                run_model(conn, model, history, args)
+            except Exception as error:
+                conn.rollback()
+                failed.append(model_id)
+                print(f"[{model_id}] FAILED: {type(error).__name__}: {error}", file=sys.stderr)
+    if failed:
+        print(f"{len(failed)} model(s) failed: {', '.join(failed)}", file=sys.stderr)
+        return 1
     return 0
+
+
+def run_model(
+    conn: psycopg.Connection, model: Model, history: History, args: argparse.Namespace
+) -> None:
+    if not args.dry_run:
+        registry.sync_model(conn, model)
+    if args.backtest:
+        forecasts = run_backtest(model, history, args.since, args.until)
+        if not args.dry_run:
+            registry.replace_backtest(conn, model, forecasts)
+    else:
+        now = datetime.now(UTC)
+        issued = args.date or scheduled_issue_date(now)
+        if registry.issued_live_on(conn, model, issued):
+            print(f"[{model.id} v{model.version}] already issued on {issued}: nothing added")
+            return
+        forecasts = issue(conn, model, history, issued)
+        if not args.dry_run:
+            registry.insert_live(conn, model, forecasts, issued_at=now)
+    print_forecasts(model, forecasts)
+    if not args.dry_run:
+        conn.commit()
 
 
 def run_backtest(model: Model, history: History, since: date, until: date | None) -> list[Forecast]:

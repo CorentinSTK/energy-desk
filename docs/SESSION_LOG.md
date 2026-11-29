@@ -687,3 +687,13 @@ Still open:
 - Power: wind turbine whose rotor speed follows the latest wind index against its norm, and a sun
   whose brightness follows radiation against its norm.
 - All motion is CSS and stops under prefers-reduced-motion.
+
+## 2026-11-29 — Forecast run robustness
+
+- First live day-ahead price forecasts issued on 27 Nov (targets 29 Nov), after the late-run fix.
+- 27 Nov run failed: the Open-Meteo forecast API timed out while building the French demand model,
+  and the whole run stopped, so no model issued. Each model is now built and run on its own; a
+  failure skips only that model and still marks the run failed (exit code 1).
+- 29 Nov scheduled run: GitHub "startup_failure" (no job started, workflow unchanged, ingest ran an
+  hour earlier): treated as a GitHub-side incident; the run was dispatched by hand.
+- EIA API back since 27 Nov; the circuit breaker was not needed again.
