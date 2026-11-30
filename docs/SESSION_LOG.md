@@ -701,3 +701,18 @@ Still open:
   issued for the previous evening blocked the next day's issue (seen when re-running the missed
   28 Nov slot). It now checks whether a live forecast already exists for the same target and
   horizon (`registry.already_issued`), with a DB test.
+
+## 2026-11-30 — Performance pass and last visual touches
+
+- Measured every page on production: all finish under 1 s except /markets/power (2.4–3.5 s). The
+  "negative hours" and "day shape" cards read a year of hourly prices on every visit: the day-shape
+  bounds were not rounded to the day, so their cache key changed with each request, and the hourly
+  helpers built a new `Intl.DateTimeFormat` per point. Fixed by caching the small aggregates
+  (`lib/data/power-stats.ts`), rounding the bounds with `daysAgo`, and reusing one formatter per
+  time zone.
+- Home page: 102 kB compressed, mostly map outlines already rounded to 0.1 px (ADR 0008); left as is.
+- Crude: a barrel beside "days of cover", filled to the latest value on a 0–5-year-high scale with
+  the 5-year average dashed.
+- US power: "What generated US power on the latest day?": shares of the six charted fuels on their
+  common latest day, with fuel icons; shown only when all six share a date (`lib/power/mix.ts`,
+  tested). Values rescaled for display through `display-units` (MWh/d → TWh/d).

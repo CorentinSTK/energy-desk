@@ -5,14 +5,27 @@
 
 import type { Points } from "@/lib/data/series";
 
+// Building an Intl.DateTimeFormat is slow; a year of hourly prices needs thousands of conversions,
+// so one formatter per time zone is kept and reused.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatter(timeZone: string): Intl.DateTimeFormat {
+  let f = formatters.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      hour: "2-digit",
+      hourCycle: "h23",
+    });
+    formatters.set(timeZone, f);
+  }
+  return f;
+}
+
 function localParts(ts: string, timeZone: string): { month: string; hour: number } {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    hour: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(ts));
+  const parts = formatter(timeZone).formatToParts(new Date(ts));
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return { month: `${get("year")}-${get("month")}`, hour: Number(get("hour")) };
 }
