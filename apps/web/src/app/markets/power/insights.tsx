@@ -4,9 +4,8 @@ import { CurveChart } from "@/components/charts/curve-chart";
 import { ComputedSeasonalCard } from "@/components/markets/computed-seasonal-card";
 import { chartInfo } from "@/lib/data/chart-info";
 import { attempt, daysAgo, type PageContext, seriesOf } from "@/lib/data/page-context";
-import { getPoints, getPointsMany } from "@/lib/data/series";
+import { getHourlyProfiles, getNegativeHours } from "@/lib/data/power-stats";
 import { formatNumber } from "@/lib/format";
-import { hourlyProfile, negativeHoursByMonth } from "@/lib/power/hourly";
 
 import type { PowerZone } from "./data";
 
@@ -20,15 +19,16 @@ const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")
 export async function PriceShape({ ctx, zone }: { ctx: PageContext; zone: PowerZone }) {
   const code = zone.price.intraday;
   const tz = zone.id === "fr" ? "Europe/Paris" : DE_TZ;
-  const end = ctx.now.getTime();
+  // Day-rounded bounds: they are cache keys, so they must not change with every request.
   const from = daysAgo(ctx.now, PROFILE_DAYS);
-  const lastYearFrom = new Date(end - (365 + PROFILE_DAYS) * 86_400_000).toISOString();
-  const lastYearTo = new Date(end - 365 * 86_400_000).toISOString();
-  const all = await attempt(`${zone.id} hourly profile`, getPoints(code, lastYearFrom));
-  const recent = all?.filter(([ts]) => ts >= from) ?? [];
-  const before = all?.filter(([ts]) => ts < lastYearTo) ?? [];
-  const now = hourlyProfile(recent, tz);
-  const then = hourlyProfile(before, tz);
+  const lastYearFrom = daysAgo(ctx.now, 365 + PROFILE_DAYS);
+  const lastYearTo = daysAgo(ctx.now, 365);
+  const profiles = await attempt(
+    `${zone.id} hourly profile`,
+    getHourlyProfiles(code, from, lastYearFrom, lastYearTo, tz),
+  );
+  const now = profiles?.recent ?? [];
+  const then = profiles?.lastYear ?? [];
   const valid = now.filter((v): v is number => v !== null);
   const low = valid.length ? Math.min(...valid) : null;
   const high = valid.length ? Math.max(...valid) : null;
@@ -62,7 +62,7 @@ export async function PriceShape({ ctx, zone }: { ctx: PageContext; zone: PowerZ
         source: "SMARD",
         unit: "€/MWh",
       })}
-      status={all === null ? "error" : recent.length === 0 ? "empty" : "ready"}
+      status={profiles === null ? "error" : profiles.recentCount === 0 ? "empty" : "ready"}
       height={HEIGHT}
     >
       <CurveChart
@@ -91,8 +91,8 @@ export async function NegativeHours({ ctx }: { ctx: PageContext }) {
     Date.UTC(ctx.now.getUTCFullYear(), ctx.now.getUTCMonth() - NEGATIVE_MONTHS + 1, 1) - 86_400_000,
   ).toISOString();
   const codes = NEGATIVE_ZONES.map((z) => z.code);
-  const loaded = await attempt("negative hours", getPointsMany(codes, from));
-  const counts = NEGATIVE_ZONES.map((z) => negativeHoursByMonth(loaded?.get(z.code) ?? [], DE_TZ));
+  const loaded = await attempt("negative hours", getNegativeHours(codes, from, DE_TZ));
+  const counts = loaded ?? NEGATIVE_ZONES.map(() => []);
   const months = [...new Set(counts.flatMap((c) => c.map((r) => r.month)))]
     .sort()
     .slice(-NEGATIVE_MONTHS);

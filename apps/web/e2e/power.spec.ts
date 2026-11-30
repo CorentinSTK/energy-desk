@@ -85,6 +85,9 @@ test.describe("power market page", () => {
     await expect(
       page.getByRole("heading", { name: "What generates US electricity?" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "What generated US power on the latest day?" }),
+    ).toBeVisible();
   });
 });
 

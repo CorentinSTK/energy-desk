@@ -1,5 +1,6 @@
 import { ChartCard } from "@/components/chart-card";
 import { TimeSeriesChart } from "@/components/charts/time-series-chart";
+import { CrudeBarrel } from "@/components/markets/crude-barrel";
 import { chartInfo } from "@/lib/data/chart-info";
 import { attempt, daysAgo, type PageContext, seriesOf } from "@/lib/data/page-context";
 import { getPointsMany } from "@/lib/data/series";
@@ -26,6 +27,7 @@ export async function DaysOfCover({ ctx }: { ctx: PageContext }) {
   const last = points?.at(-1);
   const values = points?.map(([, v]) => v) ?? [];
   const avg = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  const max = values.length ? Math.max(...values) : null;
 
   return (
     <ChartCard
@@ -61,17 +63,28 @@ export async function DaysOfCover({ ctx }: { ctx: PageContext }) {
       status={points === null ? "error" : points.length === 0 ? "empty" : "ready"}
       height={HEIGHT}
     >
-      {points && (
-        <TimeSeriesChart
-          name="Days of cover"
-          commodity="crude"
-          data={points}
-          unit="days"
-          decimals={1}
-          height={HEIGHT}
-          ariaLabel={`US commercial crude stocks in days of refinery runs, weekly, ${YEARS} years`}
-        />
-      )}
+      <div className="grid items-center gap-4 md:grid-cols-[160px_minmax(0,1fr)]">
+        {last && max !== null && (
+          <CrudeBarrel
+            days={last[1]}
+            avgDays={avg}
+            maxDays={max}
+            date={last[0]}
+            windowLabel={`${YEARS}-year`}
+          />
+        )}
+        {points && (
+          <TimeSeriesChart
+            name="Days of cover"
+            commodity="crude"
+            data={points}
+            unit="days"
+            decimals={1}
+            height={HEIGHT}
+            ariaLabel={`US commercial crude stocks in days of refinery runs, weekly, ${YEARS} years`}
+          />
+        )}
+      </div>
     </ChartCard>
   );
 }
