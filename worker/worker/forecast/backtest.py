@@ -30,6 +30,6 @@ def backtest(model: Model, history: History, start: date, end: date) -> list[For
                 still_pending.append(f)
         pending = still_pending
         for f in model.forecast(history.as_of(cutoffs), issued):
-            results.append(with_interval(f, errors[f.horizon]))
+            results.append(with_interval(f, errors[f.horizon], model.interval_scale_window))
             pending.append(f)
     return results

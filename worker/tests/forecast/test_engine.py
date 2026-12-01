@@ -4,6 +4,7 @@ import math
 from dataclasses import replace
 from datetime import date, timedelta
 
+import numpy as np
 import pytest
 
 from worker.forecast.backtest import backtest
@@ -149,9 +150,25 @@ def test_interval_quantiles_and_minimum_sample() -> None:
     f = Forecast(date(2026, 1, 1), date(2026, 1, 2), 1, 100.0, {})
     assert with_interval(f, [1.0] * (MIN_ERRORS_FOR_INTERVAL - 1)) == f
     widened = with_interval(f, [float(e) for e in range(-50, 51)])
-    assert widened.lo90 == pytest.approx(55.0) and widened.hi90 == pytest.approx(145.0)
+    # n = 101: finite-sample level ceil(102 * 0.95) / 101 = 97/101, i.e. the 96.04th percentile.
+    edge = 97 / 101 * 100 - 50  # 96.04th percentile of -50..50
+    assert widened.lo90 == pytest.approx(100 - edge) and widened.hi90 == pytest.approx(100 + edge)
     one_sided = with_interval(f, [float(e) for e in range(1, 101)])
     assert one_sided.lo90 == 100.0  # widened to include the point
+
+
+def test_normalised_interval_scales_with_recent_errors() -> None:
+    f = Forecast(date(2026, 1, 1), date(2026, 1, 2), 1, 100.0, {})
+    rng = np.random.default_rng(0)
+    calm = list(rng.normal(0, 1, 200))
+    stormy = calm[:-30] + list(rng.normal(0, 10, 30))
+    narrow = with_interval(f, calm, scale_window=30)
+    wide = with_interval(f, stormy, scale_window=30)
+    assert narrow.lo90 is not None and wide.lo90 is not None
+    assert narrow.hi90 is not None and wide.hi90 is not None
+    assert (wide.hi90 - wide.lo90) > 5 * (narrow.hi90 - narrow.lo90)
+    # Not enough errors once the scaling window is set aside: no interval.
+    assert with_interval(f, calm[: MIN_ERRORS_FOR_INTERVAL + 29], scale_window=30) == f
 
 
 def test_storage_model_beats_no_change_on_a_seasonal_cycle() -> None:

@@ -3,6 +3,7 @@
     uv run python -m worker.forecast --model all --backtest --since 2019-01-01  # walk-forward
     uv run python -m worker.forecast --model all --issue                        # live, today
     uv run python -m worker.forecast --model eu_storage_30d --issue --dry-run   # print only
+    uv run python -m worker.forecast --model all --evaluate      # re-run the tests only (ADR 0018)
 
 Live forecasts are written once and never changed (migration 007). Backtests replace the stored
 backtest of the same model version.
@@ -20,6 +21,7 @@ from worker.forecast import registry
 from worker.forecast.backtest import backtest
 from worker.forecast.core import Forecast, Model, with_interval
 from worker.forecast.data import History
+from worker.forecast.evaluation import compare_forecasts, evaluate_benchmarks
 from worker.forecast.live_inputs import fetch_holidays, forecast_price_weather, forecast_weather
 from worker.forecast.metrics import score
 from worker.forecast.models import da_price
@@ -95,8 +97,12 @@ def run(args: argparse.Namespace) -> int:
     failed: list[str] = []
     with psycopg.connect(url) as conn:
         codes = {code for model_id in ids for code in model_inputs(model_id)}
-        history = registry.load_history(conn, codes)
+        history = registry.load_history(conn, set() if args.evaluate else codes)
         for model_id in ids:
+            if args.evaluate:
+                evaluate(conn, StoredModel(model_id))
+                conn.commit()
+                continue
             try:
                 [model] = build_models([model_id], history, live=not args.backtest)
                 run_model(conn, model, history, args)
@@ -130,7 +136,39 @@ def run_model(
             registry.insert_live(conn, model, forecasts, issued_at=now)
     print_forecasts(model, forecasts)
     if not args.dry_run:
+        evaluate(conn, model)
         conn.commit()
+
+
+class StoredModel:
+    """A model as stored in the registry (id and current version), for --evaluate: no inputs."""
+
+    def __init__(self, model_id: str) -> None:
+        self.id = model_id
+        self.version = MODEL_CLASSES[model_id].version
+
+
+def evaluate(conn: psycopg.Connection, model: Model | StoredModel) -> None:
+    """Re-evaluate this version, live and backtest: every stored baseline, and every other version
+    of the same model on the targets both forecast (ADR 0018)."""
+    for kind in ("backtest", "live"):
+        forecasts, realised = registry.scored_forecasts(conn, model.id, model.version, kind)
+        if not forecasts:
+            continue
+        results = evaluate_benchmarks(forecasts, realised)
+        for other in registry.versions(conn, model.id, kind):
+            if other == model.version:
+                continue
+            others, _ = registry.scored_forecasts(conn, model.id, other, kind)
+            results += compare_forecasts(forecasts, others, realised, f"model:{model.id}@{other}")
+        registry.replace_evaluations(conn, model, kind, results)
+        for e in results:
+            test = f"DM {e.dm.statistic:+.2f}, p {e.dm.p_value:.4f}" if e.dm else "no test (n < 30)"
+            print(
+                f"  {kind} h={e.horizon} vs {e.benchmark}: n {e.n}, skill {e.skill:+.3f}, {test}"
+                if e.skill is not None
+                else f"  {kind} h={e.horizon} vs {e.benchmark}: n {e.n}, {test}"
+            )
 
 
 def run_backtest(model: Model, history: History, since: date, until: date | None) -> list[Forecast]:
@@ -148,15 +186,16 @@ def run_backtest(model: Model, history: History, since: date, until: date | None
 
 
 def issue(conn: psycopg.Connection, model: Model, history: History, issued: date) -> list[Forecast]:
-    """Live forecasts for `issued`, with intervals from this version's backtest errors."""
+    """Live forecasts for `issued`, with intervals from this version's known errors (backtest, then
+    live, in target order: live errors take over the scaling window as they accumulate)."""
     if issued not in model.issue_dates(issued, issued):
         print(f"[{model.id} v{model.version}] {issued} is not an issue day: nothing issued")
         return []
     vintage = history.as_of(model.cutoffs(issued))
-    errors = registry.backtest_errors(conn, model)
+    errors = registry.known_errors(conn, model)
     published = history[model.target_code].as_dict()
     forecasts = [
-        with_interval(f, errors.get(f.horizon, []))
+        with_interval(f, errors.get(f.horizon, []), model.interval_scale_window)
         for f in model.forecast(vintage, issued)
         if f.target not in published  # never forecast a known outcome
     ]
@@ -170,6 +209,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--issue", action="store_true", help="issue live forecasts")
     mode.add_argument("--backtest", action="store_true", help="run the walk-forward backtest")
+    mode.add_argument(
+        "--evaluate", action="store_true", help="re-evaluate stored forecasts, issue nothing"
+    )
     parser.add_argument(
         "--date",
         type=date.fromisoformat,

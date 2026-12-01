@@ -74,6 +74,7 @@ uv run python scripts/gen_ec_wob_catalog.py   # regenerate catalog/ec_wob.yaml (
 uv run python -m scripts.gen_gie_catalog      # regenerate the GIE blocks (storage countries, LNG terminals)
 uv run --group routes python -m scripts.gen_routes   # regenerate apps/web/src/lib/freight/routes.json (ADR 0013)
 uv run python -m worker.migrate --status   # then without --status to apply
+uv run python -m worker.forecast --model all --evaluate   # recompute significance tests (ADR 0018)
 # database tests need a disposable Postgres: TEST_DATABASE_URL=postgresql://localhost:54329/postgres uv run pytest tests/db
 # (local Homebrew cluster: connect with your own role; CI uses its own postgres service)
 ```

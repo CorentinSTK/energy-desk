@@ -12,7 +12,14 @@ import { ChartCardSkeleton } from "@/components/loading-skeletons";
 import { Card, CardContent } from "@/components/ui/card";
 import { chartInfo } from "@/lib/data/chart-info";
 import { isDatabaseConfigured } from "@/lib/data/db";
-import { type ForecastRow, getForecasts, getLatestLive, getScores } from "@/lib/data/forecasts";
+import {
+  type ForecastRow,
+  getEvaluations,
+  getForecasts,
+  getIntervalQuality,
+  getLatestLive,
+  getScores,
+} from "@/lib/data/forecasts";
 import { attempt, daysAgo, loadContext, type PageContext, seriesOf } from "@/lib/data/page-context";
 import { displayUnit } from "@/lib/display-units";
 import { formatChange, formatDate, formatNumber } from "@/lib/format";
@@ -25,6 +32,7 @@ import {
   verdict,
 } from "@/lib/forecasts/models";
 import { cn } from "@/lib/utils";
+import { SignificanceCard } from "@/components/forecasts/significance-card";
 
 const CHART_HEIGHT = 320;
 
@@ -93,11 +101,13 @@ async function ForecastDetail({
     );
   }
   const from = daysAgo(ctx.now, HISTORY_DAYS);
-  const [scores, latest, backtest, live] = await Promise.all([
+  const [scores, latest, backtest, live, evaluations, intervals] = await Promise.all([
     attempt("scores", getScores(model.id)),
     attempt("latest", getLatestLive(model.id)),
     attempt("backtest", getForecasts(model.id, "backtest", horizon, from)),
     attempt("live", getForecasts(model.id, "live", horizon, from)),
+    attempt("evaluations", getEvaluations(model.id)),
+    attempt("intervals", getIntervalQuality(model.id)),
   ]);
   const { unit, factor } = displayUnit(ctx.series.get(model.targetCode)?.unit ?? "");
   const errorUnit = unit === "%" ? "pts" : unit;
@@ -153,6 +163,15 @@ async function ForecastDetail({
       />
 
       <ScoresTable model={model} scores={scores} unit={errorUnit} factor={factor} />
+
+      <SignificanceCard
+        evaluations={evaluations}
+        intervals={intervals}
+        horizonUnit={model.horizonUnit}
+        unit={errorUnit}
+        factor={factor}
+        decimals={model.decimals}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

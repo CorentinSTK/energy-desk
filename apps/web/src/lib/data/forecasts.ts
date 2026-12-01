@@ -137,3 +137,81 @@ function toRow(r: Record<string, unknown>): ForecastRow {
     inputs: (r.inputs as Record<string, unknown>) ?? {},
   };
 }
+
+/** One row of `web.forecast_evaluations` (migration 013, ADR 0018). */
+export interface ForecastEvaluation {
+  version: string;
+  kind: ForecastKind;
+  horizon: number;
+  /** A stored baseline ("naive", "seasonal", "rte") or another version ("model:<id>@<version>"). */
+  benchmark: string;
+  n: number;
+  maeModel: number;
+  maeBenchmark: number;
+  skill: number | null;
+  /** Diebold-Mariano statistic (HLN-corrected); negative = the model's errors are smaller. */
+  dmStat: number | null;
+  /** One-sided p-value of "the model is more accurate"; null below 30 paired forecasts. */
+  pValue: number | null;
+}
+
+/** One row of `web.forecast_intervals`: quality of the stored 90 % intervals. */
+export interface IntervalQuality {
+  version: string;
+  kind: ForecastKind;
+  horizon: number;
+  n: number;
+  coverage90: number;
+  meanWidth: number;
+  /** Width plus 20 × each miss distance (Gneiting and Raftery, 2007); lower is better. */
+  intervalScore: number;
+}
+
+export async function getEvaluations(modelId: string): Promise<ForecastEvaluation[]> {
+  "use cache: remote";
+  cacheLife("hours");
+  const rows = await query(
+    "getEvaluations",
+    (sql) => sql`
+    select version, kind, horizon, benchmark, n, mae_model, mae_benchmark, skill, dm_stat, p_value
+    from web.forecast_evaluations
+    where model_id = ${modelId}
+    order by kind desc, version desc, horizon, benchmark
+  `,
+  );
+  return rows.map((r) => ({
+    version: r.version as string,
+    kind: r.kind as ForecastKind,
+    horizon: Number(r.horizon),
+    benchmark: r.benchmark as string,
+    n: Number(r.n),
+    maeModel: Number(r.mae_model),
+    maeBenchmark: Number(r.mae_benchmark),
+    skill: num(r.skill),
+    dmStat: num(r.dm_stat),
+    pValue: num(r.p_value),
+  }));
+}
+
+export async function getIntervalQuality(modelId: string): Promise<IntervalQuality[]> {
+  "use cache: remote";
+  cacheLife("hours");
+  const rows = await query(
+    "getIntervalQuality",
+    (sql) => sql`
+    select version, kind, horizon, n, coverage90, mean_width, interval_score
+    from web.forecast_intervals
+    where model_id = ${modelId}
+    order by kind desc, version desc, horizon
+  `,
+  );
+  return rows.map((r) => ({
+    version: r.version as string,
+    kind: r.kind as ForecastKind,
+    horizon: Number(r.horizon),
+    n: Number(r.n),
+    coverage90: Number(r.coverage90),
+    meanWidth: Number(r.mean_width),
+    intervalScore: Number(r.interval_score),
+  }));
+}

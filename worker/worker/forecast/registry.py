@@ -3,11 +3,13 @@
 import json
 from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime, time
+from typing import Protocol
 
 import psycopg
 
 from worker.forecast.core import Forecast, Model
 from worker.forecast.data import History, Series
+from worker.forecast.evaluation import BenchmarkEvaluation
 
 
 def load_history(conn: psycopg.Connection, codes: Iterable[str]) -> History:
@@ -115,14 +117,98 @@ def insert_live(
         return len(forecasts)
 
 
-def backtest_errors(conn: psycopg.Connection, model: Model) -> dict[int, list[float]]:
-    """Errors (realised - point) of this version's backtest per horizon, for live intervals."""
+def known_errors(conn: psycopg.Connection, model: Model) -> dict[int, list[float]]:
+    """Errors (realised - point) of this version per horizon, for live intervals: the backtest's,
+    then the live forecasts' on targets after the backtest, oldest first."""
     rows = conn.execute(
-        "select horizon, realised - point from web.forecasts where model_id = %s and version = %s"
-        " and kind = 'backtest' and realised is not null",
-        (model.id, model.version),
+        "with b as (select horizon, target_ts, realised - point as e from web.forecasts"
+        "   where model_id = %(m)s and version = %(v)s and kind = 'backtest'"
+        "   and realised is not null),"
+        " l as (select horizon, target_ts, realised - point as e from web.forecasts"
+        "   where model_id = %(m)s and version = %(v)s and kind = 'live' and realised is not null"
+        "   and target_ts > coalesce((select max(target_ts) from b), '-infinity'))"
+        " select horizon, e from (select * from b union all select * from l) x"
+        " order by horizon, target_ts",
+        {"m": model.id, "v": model.version},
     ).fetchall()
     errors: dict[int, list[float]] = {}
     for horizon, error in rows:
         errors.setdefault(int(horizon), []).append(float(error))
     return errors
+
+
+def scored_forecasts(
+    conn: psycopg.Connection, model_id: str, version: str, kind: str
+) -> tuple[list[Forecast], dict[date, float]]:
+    """Forecasts of one model version and kind whose outcome is published, with the outcomes."""
+    rows = conn.execute(
+        "select (issued_at at time zone 'UTC')::date, (target_ts at time zone 'UTC')::date,"
+        " horizon, point, lo90, hi90, baselines, realised from web.forecasts"
+        " where model_id = %s and version = %s and kind = %s and realised is not null"
+        " order by target_ts, horizon",
+        (model_id, version, kind),
+    ).fetchall()
+    forecasts = [
+        Forecast(
+            issued=issued,
+            target=target,
+            horizon=int(horizon),
+            point=float(point),
+            baselines={k: float(v) for k, v in baselines.items() if v is not None},
+            lo90=None if lo is None else float(lo),
+            hi90=None if hi is None else float(hi),
+        )
+        for issued, target, horizon, point, lo, hi, baselines, _ in rows
+    ]
+    realised = {r[1]: float(r[7]) for r in rows}
+    return forecasts, realised
+
+
+def versions(conn: psycopg.Connection, model_id: str, kind: str) -> list[str]:
+    rows = conn.execute(
+        "select distinct version from market.forecasts where model_id = %s and kind = %s",
+        (model_id, kind),
+    ).fetchall()
+    return sorted(str(r[0]) for r in rows)
+
+
+class _Versioned(Protocol):
+    id: str
+    version: str
+
+
+def replace_evaluations(
+    conn: psycopg.Connection,
+    model: _Versioned,
+    kind: str,
+    evaluations: Sequence[BenchmarkEvaluation],
+) -> int:
+    """Store the evaluations of one model version and kind, replacing the previous ones."""
+    conn.execute(
+        "delete from market.forecast_evaluations where model_id = %s and version = %s"
+        " and kind = %s",
+        (model.id, model.version, kind),
+    )
+    with conn.cursor() as cur:
+        cur.executemany(
+            "insert into market.forecast_evaluations (model_id, version, kind, horizon, benchmark,"
+            " n, mae_model, mae_benchmark, skill, dm_stat, p_value)"
+            " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            [
+                (
+                    model.id,
+                    model.version,
+                    kind,
+                    e.horizon,
+                    e.benchmark,
+                    e.n,
+                    e.mae_model,
+                    e.mae_benchmark,
+                    e.skill,
+                    e.dm.statistic if e.dm else None,
+                    e.dm.p_value if e.dm else None,
+                )
+                for e in evaluations
+            ],
+        )
+    return len(evaluations)
