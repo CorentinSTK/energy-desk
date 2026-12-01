@@ -12,7 +12,8 @@ from worker.forecast.data import History
 
 # Intervals need this many past errors for the same horizon; with fewer, no interval is given.
 MIN_ERRORS_FOR_INTERVAL = 50
-INTERVAL_QUANTILES = (0.05, 0.95)
+#: Central 90 % intervals.
+INTERVAL_ALPHA = 0.10
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,10 @@ class Model(ABC):
     description: str
     #: Every series the model reads.
     inputs: Sequence[str]
+    #: Interval scaling (ADR 0018): None = empirical quantiles of past errors; an integer S =
+    #: errors normalised by the mean absolute error of the S errors known before each one, for
+    #: targets whose volatility changes by regime (power prices).
+    interval_scale_window: int | None = None
 
     @abstractmethod
     def cutoffs(self, issued: date) -> dict[str, date]:
@@ -54,16 +59,45 @@ class Model(ABC):
         return days(start, end)
 
 
-def with_interval(forecast: Forecast, errors: Sequence[float]) -> Forecast:
-    """Add the 5% and 95% quantiles of past errors (realised - point) for the same horizon.
+def conformal_quantiles(scores: Sequence[float]) -> tuple[float, float]:
+    """Lower and upper bounds of a central (1 - INTERVAL_ALPHA) interval from past scores, with the
+    split-conformal finite-sample correction: the upper level is ceil((n + 1)(1 - alpha / 2)) / n,
+    so the interval covers at least its nominal level when the scores are exchangeable."""
+    n = len(scores)
+    upper_level = min(1.0, np.ceil((n + 1) * (1 - INTERVAL_ALPHA / 2)) / n)
+    low, high = np.quantile(np.asarray(scores, dtype=float), (1 - upper_level, upper_level))
+    return float(low), float(high)
 
-    Empirical intervals: no assumption that errors are normal. The interval is widened to include
-    the point if all past errors had the same sign. Without enough past errors the
-    forecast has no interval rather than a guessed one.
+
+def with_interval(
+    forecast: Forecast, errors: Sequence[float], scale_window: int | None = None
+) -> Forecast:
+    """Add a 90 % interval from past errors (realised - point) for the same horizon, oldest first.
+
+    Without `scale_window`: empirical quantiles of the errors (no normality assumption). With it:
+    each error is divided by the mean absolute error of the `scale_window` errors before it, the
+    quantiles of these normalised scores are taken, and they are multiplied by the mean absolute
+    error of the latest `scale_window` errors, so the interval widens when recent errors are large.
+    The interval is widened to include the point if all past errors had the same sign. Without
+    enough past errors the forecast has no interval rather than a guessed one.
     """
-    if len(errors) < MIN_ERRORS_FOR_INTERVAL:
-        return forecast
-    low, high = np.quantile(np.asarray(errors, dtype=float), INTERVAL_QUANTILES)
+    e = np.asarray(errors, dtype=float)
+    if scale_window is None:
+        if e.size < MIN_ERRORS_FOR_INTERVAL:
+            return forecast
+        low, high = conformal_quantiles(list(e))
+    else:
+        if e.size < MIN_ERRORS_FOR_INTERVAL + scale_window:
+            return forecast
+        scales = np.array(
+            [np.mean(np.abs(e[j - scale_window : j])) for j in range(scale_window, e.size)]
+        )
+        if np.any(scales <= 0):
+            return forecast
+        scores = e[scale_window:] / scales
+        now = float(np.mean(np.abs(e[-scale_window:])))
+        q_low, q_high = conformal_quantiles(list(scores))
+        low, high = q_low * now, q_high * now
     return Forecast(
         issued=forecast.issued,
         target=forecast.target,
@@ -71,6 +105,6 @@ def with_interval(forecast: Forecast, errors: Sequence[float]) -> Forecast:
         point=forecast.point,
         baselines=forecast.baselines,
         inputs=forecast.inputs,
-        lo90=forecast.point + min(float(low), 0.0),
-        hi90=forecast.point + max(float(high), 0.0),
+        lo90=forecast.point + min(low, 0.0),
+        hi90=forecast.point + max(high, 0.0),
     )

@@ -123,6 +123,8 @@ ZONES = {
 class DayAheadPrice(Model):
     horizon_unit = "day"
     version = "2"
+    # Price errors cluster by volatility regime: intervals scaled by the last 30 errors (ADR 0018).
+    interval_scale_window = 30
 
     def __init__(
         self, zone: Zone, target_weather: WeatherForTargets, holidays: set[date] | None = None

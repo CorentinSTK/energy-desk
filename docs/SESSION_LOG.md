@@ -716,3 +716,14 @@ Still open:
 - US power: "What generated US power on the latest day?": shares of the six charted fuels on their
   common latest day, with fuel icons; shown only when all six share a date (`lib/power/mix.ts`,
   tested). Values rescaled for display through `display-units` (MWh/d → TWh/d).
+
+## 2026-12-01 — Milestone Q, phase 1: forecast evaluation framework
+
+- Diebold-Mariano tests (HLN correction, overlap-robust variance) against every baseline and every
+  earlier model version, stored in `market.forecast_evaluations` (migration 013) and shown on each
+  model page with interval quality (coverage, width, interval score). ADR 0018.
+- Locally scaled split-conformal intervals for day-ahead prices: backtest coverage 85–87 % → 90.0 %,
+  narrower intervals. Backtests of both price models re-run.
+- Found: the French demand backtest uses observed temperature (perfect forecast), which explains the
+  gap between backtest and live at 7 days. Open-Meteo's Previous Runs and Historical Forecast APIs
+  (checked live) give archived forecasts from 2022: used in phase 2.

@@ -55,7 +55,7 @@ def test_one_failing_model_does_not_stop_the_others(monkeypatch) -> None:  # typ
     monkeypatch.setattr("worker.forecast.registry.load_history", lambda conn, codes: None)
     monkeypatch.setattr(cli, "build_models", build)
     monkeypatch.setattr(cli, "run_model", lambda conn, model, history, args: ran.append(model.id))
-    args = argparse.Namespace(model="all", backtest=False, dry_run=True, date=None)
+    args = argparse.Namespace(model="all", backtest=False, evaluate=False, dry_run=True, date=None)
     assert cli.run(args) == 1
     assert "fr_power_demand" not in ran
     assert "eu_storage_30d" in ran and "de_lu_da_price" in ran

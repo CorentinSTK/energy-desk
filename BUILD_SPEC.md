@@ -330,14 +330,25 @@ The point is not to beat the market; it is to be **honest and measurable**.
 
 - Every forecast is stored at issue time and **never edited**. It is scored automatically when the
   realised value arrives.
-- Every model is compared with **simple baselines** (last value, seasonal naive, 5-year seasonal average).
+- Every model is compared with **simple baselines** (last value, seasonal naive, 5-year seasonal average)
+  and, where one is free, a **professional benchmark** (e.g. RTE's own day-ahead demand forecast).
   A model is only shown as useful if it beats its baseline out of sample.
 - Report: MAE, RMSE, bias, skill vs baseline, and interval coverage (did 90% intervals contain 90%?).
+- Significance (ADR 0018): a one-sided Diebold-Mariano test (Harvey-Leybourne-Newbold correction,
+  variance allowing for the overlap of h-step errors) against every baseline and every earlier version
+  of the model; "significantly better" needs p < 0.05 and ≥ 30 pairs. A new model version replaces the
+  old one only if it is significantly better out of sample. Intervals are also judged by the interval
+  score of Gneiting and Raftery (2007), which penalises narrow intervals that miss.
+- Models stay explainable: a non-linear model (e.g. gradient boosting) is used only if it beats the
+  linear one significantly, and its page then shows feature importances next to the plain method.
 - Historical performance comes from **walk-forward backtests** (expanding window, no look-ahead);
   live performance from the registry. Show both, clearly labelled.
 - Exact rules (ADR 0009): a live forecast is refused if its outcome is already published, and can never
   be changed or deleted. Each forecast carries its baselines' forecasts for the same target. 90%
-  intervals are the 5th–95th percentiles of earlier errors at the same horizon (at least 50). A model is
+  intervals are split-conformal quantiles of earlier errors at the same horizon (at least 50, with the
+  finite-sample correction); for power prices the errors are first scaled by the mean absolute error of
+  the 30 before them, so intervals widen in volatile regimes (ADR 0018). Live intervals use the
+  backtest's errors followed by the live ones. A model is
   said to beat its baselines only with ≥ 30 scored forecasts and a mean absolute error at least 5% lower
   than each baseline's; between 0 and 5% the site says "no clear edge".
 
