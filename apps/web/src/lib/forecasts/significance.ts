@@ -27,8 +27,14 @@ export const VERDICT_TEXT: Record<SignificanceVerdict, string> = {
   "too-few": `Too few forecasts (< ${MIN_PAIRS})`,
 };
 
+/** Names of benchmarks that are not obvious from their key. */
+const KNOWN_BENCHMARKS: Record<string, string> = { rte: "RTE's day-ahead forecast" };
+
 /** Display name of a benchmark key. */
-export function benchmarkLabel(key: string, names: Record<string, string> = {}): string {
+export function benchmarkLabel(
+  key: string,
+  names: Record<string, string> = KNOWN_BENCHMARKS,
+): string {
   const version = /^model:[a-z0-9_]+@(.+)$/.exec(key);
   if (version) return `Model version ${version[1]}`;
   return names[key] ?? key.charAt(0).toUpperCase() + key.slice(1);

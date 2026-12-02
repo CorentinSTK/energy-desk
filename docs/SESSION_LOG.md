@@ -727,3 +727,14 @@ Still open:
 - Found: the French demand backtest uses observed temperature (perfect forecast), which explains the
   gap between backtest and live at 7 days. Open-Meteo's Previous Runs and Historical Forecast APIs
   (checked live) give archived forecasts from 2022: used in phase 2.
+
+## 2026-12-02 — Milestone Q, phase 2: French demand v2 against RTE
+
+- RTE's day-ahead consumption forecast ingested (`odre.fr.load_forecast_j1`, from 2015) and used as a
+  benchmark. Live, version 1 was far behind RTE (1,917 vs 438 MW mean absolute error).
+- Backtests of the demand model now use archived weather forecasts (Open-Meteo Previous Runs, from
+  January 2024), bias-corrected by lead; version 1 re-run the same way.
+- Version 2 (gradient boosting) adopted: +30–43 % against version 1 at every horizon and +24 % against
+  RTE at one day (DM p < 0.0001, n ≈ 990). Each forecast carries a weather effect in MW. ADR 0020.
+- Forecast job: TCP keepalives (an idle connection was dropped during a half-hour backtest); longer
+  timeout and smaller windows for the archive API.

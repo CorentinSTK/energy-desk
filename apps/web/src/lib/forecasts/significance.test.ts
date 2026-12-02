@@ -19,6 +19,7 @@ describe("labels", () => {
     expect(benchmarkLabel("model:fr_power_demand@1")).toBe("Model version 1");
     expect(benchmarkLabel("rte", { rte: "RTE day-ahead forecast" })).toBe("RTE day-ahead forecast");
     expect(benchmarkLabel("naive")).toBe("Naive");
+    expect(benchmarkLabel("rte")).toBe("RTE's day-ahead forecast");
   });
   it("formats p-values", () => {
     expect(formatPValue(0.0001)).toBe("< 0.001");

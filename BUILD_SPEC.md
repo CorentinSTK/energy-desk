@@ -358,6 +358,9 @@ Initial models (phase 1), chosen because the target is published on a fixed sche
 2. **France daily power demand** (ODRÉ/éCO2mix, published daily): weather-driven regression on
    population-weighted HDD/CDD from Open-Meteo, with day-of-week and holiday effects. France's electric
    heating makes demand strongly temperature-sensitive, which keeps the model explainable.
+   Version 2 (ADR 0020, from 2 Dec 2026): gradient-boosted trees per horizon with thermal inertia and
+   recent consumption, benchmarked against RTE's own day-ahead forecast; backtests use archived weather
+   forecasts (bias-corrected by lead), never the observed weather.
 3. **EU gas storage fill level in 30 days** (GIE): seasonal trajectory + recent injection pace.
 
 Phase 2 (ADR 0016): day-ahead base price for Germany-Luxembourg and France, two days ahead (issued in

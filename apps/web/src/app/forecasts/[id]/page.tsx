@@ -233,6 +233,10 @@ function LatestForecasts({
   factor: number;
 }) {
   const inputs = latest?.[0]?.inputs ?? {};
+  const hasRte = latest?.some((f) => f.rte !== null) ?? false;
+  const effectOf = (f: ForecastRow) =>
+    typeof f.inputs.weather_effect === "number" ? f.inputs.weather_effect : null;
+  const hasEffect = latest?.some((f) => effectOf(f) !== null) ?? false;
   return (
     <Card>
       <CardContent className="space-y-3">
@@ -256,6 +260,10 @@ function LatestForecasts({
                     <th className="py-1 pr-3 text-right font-medium">90% interval</th>
                     <th className="py-1 pr-3 text-right font-medium">Naive</th>
                     <th className="py-1 pr-3 text-right font-medium">Seasonal</th>
+                    {hasRte && <th className="py-1 pr-3 text-right font-medium">RTE</th>}
+                    {hasEffect && (
+                      <th className="py-1 pr-3 text-right font-medium">Weather effect</th>
+                    )}
                     <th className="py-1 text-right font-medium">Realised</th>
                   </tr>
                 </thead>
@@ -280,6 +288,18 @@ function LatestForecasts({
                           model.decimals,
                         )}
                       </td>
+                      {hasRte && (
+                        <td className="py-1 pr-3 text-right">
+                          {f.rte === null ? "—" : formatNumber(f.rte * factor, model.decimals)}
+                        </td>
+                      )}
+                      {hasEffect && (
+                        <td className="py-1 pr-3 text-right">
+                          {effectOf(f) === null
+                            ? "—"
+                            : formatChange((effectOf(f) ?? 0) * factor, model.decimals)}
+                        </td>
+                      )}
                       <td className="py-1 text-right">
                         {f.realised === null
                           ? "not yet"
@@ -290,6 +310,12 @@ function LatestForecasts({
                 </tbody>
               </table>
             </div>
+            {hasEffect && (
+              <p className="text-xs text-muted-foreground">
+                Weather effect: the forecast minus the same forecast with seasonally normal
+                temperatures ({unit}); positive means the weather adds demand.
+              </p>
+            )}
             <details className="text-xs">
               <summary className="cursor-pointer text-muted-foreground">
                 Inputs of this forecast

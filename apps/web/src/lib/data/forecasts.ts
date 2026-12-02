@@ -37,6 +37,8 @@ export interface ForecastRow {
   realised: number | null;
   naive: number | null;
   seasonal: number | null;
+  /** RTE's own day-ahead forecast, stored as a benchmark by the French demand model (ADR 0020). */
+  rte: number | null;
   inputs: Record<string, unknown>;
 }
 
@@ -90,6 +92,7 @@ export async function getForecasts(
            horizon, point, lo90, hi90, realised,
            (baselines ->> 'naive')::double precision as naive,
            (baselines ->> 'seasonal')::double precision as seasonal,
+           (baselines ->> 'rte')::double precision as rte,
            inputs
     from web.forecasts
     where model_id = ${modelId} and kind = ${kind} and horizon = ${horizon}
@@ -112,6 +115,7 @@ export async function getLatestLive(modelId: string): Promise<ForecastRow[]> {
            horizon, point, lo90, hi90, realised,
            (baselines ->> 'naive')::double precision as naive,
            (baselines ->> 'seasonal')::double precision as seasonal,
+           (baselines ->> 'rte')::double precision as rte,
            inputs
     from web.forecasts
     where model_id = ${modelId} and kind = 'live'
@@ -134,6 +138,7 @@ function toRow(r: Record<string, unknown>): ForecastRow {
     realised: num(r.realised),
     naive: num(r.naive),
     seasonal: num(r.seasonal),
+    rte: num(r.rte),
     inputs: (r.inputs as Record<string, unknown>) ?? {},
   };
 }
