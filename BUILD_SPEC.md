@@ -368,6 +368,9 @@ the evening, after the noon auction has priced tomorrow). A regression on the la
 wind at 100 m and solar radiation (Open-Meteo, six sites each), the weekday and, for France, heating
 degree-days and holidays, refitted on the past year. Weather proxies replace ENTSO-E load and
 renewables forecasts, which are published after the auction or need the pending token.
+Version 3 (ADR 0021, from 2 Dec 2026): gradient-boosted trees on the price change, adding gas (TTF)
+and carbon (proxy) prices, the coupled zone's price, tomorrow's hourly shape and the change in wind
+and sunshine; +14 % (DE-LU) and +4 % (FR) against version 2, Diebold-Mariano significant.
 
 ---
 

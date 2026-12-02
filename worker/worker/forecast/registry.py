@@ -11,10 +11,32 @@ from worker.forecast.core import Forecast, Model
 from worker.forecast.data import History, Series
 from worker.forecast.evaluation import BenchmarkEvaluation
 
+#: Daily summaries of an hourly series, read as `<code>#<stat>` (version 3 price models).
+HOURLY_STATS = {
+    "max": "max(o.value)",
+    "min": "min(o.value)",
+    "negative_hours": "sum(case when o.value < 0 then 1 else 0 end)",
+}
+#: Days of hourly prices are delivery days in the market's local time.
+HOURLY_STATS_TZ = "Europe/Berlin"
+
+
+def _hourly_stat(conn: psycopg.Connection, code: str, stat: str) -> Series:
+    rows = conn.execute(
+        f"select (o.ts at time zone %s)::date, {HOURLY_STATS[stat]} from market.observations o"
+        " join market.series s on s.id = o.series_id where s.code = %s group by 1 order by 1",
+        (HOURLY_STATS_TZ, code),
+    ).fetchall()
+    return Series([r[0] for r in rows], [float(r[1]) for r in rows])
+
 
 def load_history(conn: psycopg.Connection, codes: Iterable[str]) -> History:
     series: dict[str, Series] = {}
     for code in codes:
+        if "#" in code:
+            base, stat = code.split("#", 1)
+            series[code] = _hourly_stat(conn, base, stat)
+            continue
         rows = conn.execute(
             "select (o.ts at time zone 'UTC')::date, o.value from market.observations o"
             " join market.series s on s.id = o.series_id where s.code = %s order by o.ts",

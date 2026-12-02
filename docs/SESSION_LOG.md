@@ -738,3 +738,13 @@ Still open:
   RTE at one day (DM p < 0.0001, n ≈ 990). Each forecast carries a weather effect in MW. ADR 0020.
 - Forecast job: TCP keepalives (an idle connection was dropped during a half-hour backtest); longer
   timeout and smaller windows for the archive API.
+
+## 2026-12-02 — Milestone Q, phase 3: day-ahead prices v3, better data, monitoring
+
+- Day-ahead price version 3 (gradient boosting on structural drivers) adopted for DE-LU (+14 % vs
+  version 2, p < 0.001) and FR (+4 %, p = 0.018) on 1,419 targets of 2023–2026. ADR 0021.
+- /data#better-data: what licensed data would change for each model, and why a € value figure is not
+  shown (a trading test against tomorrow's price gave a Sharpe of about 10: the entry is not a market
+  price).
+- Model pages: live monitoring against the backtest's error range; history limited to the current
+  version.

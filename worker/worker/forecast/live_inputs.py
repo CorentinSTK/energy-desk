@@ -135,6 +135,7 @@ def forecast_price_weather(client: httpx.Client, french: bool) -> PriceWeatherFo
             "daily": "shortwave_radiation_sum",
             "timezone": "Europe/Berlin",
             "forecast_days": FORECAST_DAYS,
+            "past_days": PAST_DAYS,  # version 3 also reads tomorrow's weather (wind change)
         },
     )
     bodies = dict(zip(locations, body if isinstance(body, list) else [body], strict=True))
