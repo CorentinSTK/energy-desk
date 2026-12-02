@@ -14,6 +14,7 @@ const PATHS = [
   "/markets/freight",
   "/research",
   "/research/diesel-cracks-2027",
+  "/research/totalenergies-diesel-option",
   "/forecasts",
   "/lab",
   "/lab/backtest",
