@@ -748,3 +748,11 @@ Still open:
   price).
 - Model pages: live monitoring against the backtest's error range; history limited to the current
   version.
+
+## 2026-12-02 — Research section
+
+- /research: dated trade ideas and notes, one a month. First note: "Diesel cracks: right story, wrong
+  price" (7 Oct 2026), adapted for the site without the licensed broker curve and Bloomberg series,
+  with a dated update ("What happened since", EIA data read live plus cited press sources), a proposed
+  adjustment of the trade, and a contact link for the full note.
+- Navigation gains "Research"; the inline header bar now starts at 880 px (it needed 652 px).
