@@ -31,6 +31,7 @@ const MARKETS: NavItem[] = [
 ];
 
 const TOOLS: NavItem[] = [
+  { href: "/research", label: "Research" },
   { href: "/forecasts", label: "Forecasts" },
   { href: "/lab", label: "Lab" },
   { href: "/data", label: "Data" },
@@ -63,10 +64,10 @@ export function SiteNav() {
   const pathname = usePathname();
   return (
     <>
-      {/* From 860 px wide: inline links (tighter below 1280 px so they fit). */}
+      {/* From 880 px wide: inline links (tighter below 1280 px so they fit). */}
       <nav
         aria-label="Main"
-        className="hidden min-w-0 items-center overflow-x-auto text-[13px] min-[860px]:flex xl:text-sm"
+        className="hidden min-w-0 items-center overflow-x-auto text-[13px] min-[880px]:flex xl:text-sm"
       >
         {MARKETS.map((item) => (
           <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
@@ -127,7 +128,7 @@ function MobileNav({ pathname }: { pathname: string }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="min-[860px]:hidden" aria-label="Open menu">
+        <Button variant="ghost" size="icon" className="min-[880px]:hidden" aria-label="Open menu">
           <MenuIcon />
         </Button>
       </SheetTrigger>
