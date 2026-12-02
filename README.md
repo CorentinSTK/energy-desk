@@ -10,8 +10,8 @@ a stored observation. Missing data is shown as missing, never estimated.
 
 ## What it does
 
-- **Market pages** for European gas, LNG and power (Germany, France, Great Britain), crude oil and
-  refined products. Each page answers a few desk questions, such as whether storage is tight for the
+- **Market pages** for European gas, LNG and power (eight zones, from Germany and France to Italy
+  and Great Britain), crude oil, refined products, LPG and freight. Each page answers a few desk questions, such as whether storage is tight for the
   season, where power is flowing, or whether a crack spread is unusually low. Each chart comes with a
   one-line takeaway, its source and its freshness.
 - **Freight & shipping:** daily tanker transits through eight chokepoints (Hormuz, Bab el-Mandeb,
@@ -20,24 +20,34 @@ a stored observation. Missing data is shown as missing, never estimated.
   the Cape.
 - **Home:** a map of Europe (gas storage, power prices, diesel at the pump) and a world oil view, with
   a short "Today in energy" generated from fixed rules.
-- **Forecasts:** five models (EU gas storage in 30 days, French daily power demand, US crude stocks, and day-ahead base prices for Germany-Luxembourg and France).
-  Every live forecast is stored before its outcome is known and can never be edited. Each model is
-  scored against naive and seasonal baselines, and the site says plainly when a model has no edge.
+- **Forecasts:** French daily power demand, day-ahead base prices for Germany-Luxembourg and France,
+  and EU gas storage in 30 days. Every live forecast is stored before its outcome is known and never
+  edited, then tested against naive and seasonal baselines and, where one is free, a professional
+  benchmark, with Diebold-Mariano tests and calibrated 90 % intervals. Highlights:
+  - French demand (gradient boosting, backtested on the weather forecasts available at the time):
+    24 % more accurate than RTE's own day-ahead forecast on the daily mean, 2024–2026 (p < 0.001;
+    live record from December 2026).
+  - Day-ahead prices version 3 (gradient boosting on wind, sun, gas, carbon and the coupled zone):
+    14 % (DE-LU) and 4 % (FR) better than the previous version.
+  - A US crude stocks model that never beat "no change" is kept on the site as a retired, documented
+    failure.
+- **Research** (`/research`): dated trade ideas and notes, with what happened since. For example, a
+  diesel crack trade idea (wait for a washout before buying the 2027 crack) and a priced diesel cap
+  for TotalEnergies (Merton jump-diffusion on the French pump price, Monte Carlo P&L).
 - **Lab:** a rule backtester (the rule lives in the URL, trades execute the day after the signal, and
-  the history is split into tuning and control periods) and a trade simulator based on a block
-  bootstrap.
+  the history is split into tuning and control periods), with a data-mining warning.
 - **Data catalogue** (`/data`): every series with its source, unit, licence, coverage, gaps and
   freshness, plus the ingestion runs of the last 30 days.
 - **[Methodology](https://energy-desk-two.vercel.app/methodology):** how each number is computed, and
   the licence of each source.
 
-| Gas (light theme)                                                                                       | Forecast registry                                                                           |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| ![Gas page: EU storage against the 2021–2025 range](docs/screenshots/gas-light.png)                     | ![Forecast page: EU storage, forecast against outcome](docs/screenshots/forecasts-dark.png) |
-| **Power**                                                                                               | **Lab: rule backtester**                                                                    |
-| ![Power page](docs/screenshots/power-dark.png)                                                          | ![Lab backtester: Brent–WTI mean reversion](docs/screenshots/lab-dark.png)                  |
-| **Freight & shipping**                                                                                  | **Home (light theme)**                                                                      |
-| ![Freight page: tanker transits through the oil and LNG chokepoints](docs/screenshots/freight-dark.png) | ![Home in the light theme](docs/screenshots/home-light.png)                                 |
+| Gas (light theme)                                                                                       | Forecast registry                                                                              |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| ![Gas page: EU storage against the 2021–2025 range](docs/screenshots/gas-light.png)                     | ![Forecast page: French demand, forecast against outcome](docs/screenshots/forecasts-dark.png) |
+| **Power**                                                                                               | **Research: a trade idea**                                                                     |
+| ![Power page](docs/screenshots/power-dark.png)                                                          | ![Research note: diesel cracks trade idea](docs/screenshots/research-dark.png)                 |
+| **Freight & shipping**                                                                                  | **Home (light theme)**                                                                         |
+| ![Freight page: tanker transits through the oil and LNG chokepoints](docs/screenshots/freight-dark.png) | ![Home in the light theme](docs/screenshots/home-light.png)                                    |
 
 ## Data principles
 

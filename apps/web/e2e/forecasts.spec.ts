@@ -17,7 +17,7 @@ test.describe("forecast registry", () => {
     ]) {
       await expect(page.getByRole("heading", { name })).toBeVisible();
     }
-    await expect(page.getByText("Live:").first()).toBeVisible();
+    await expect(page.getByText(/^Live( \(v\d+\))?:$/).first()).toBeVisible();
     await expect(page.getByText(/Retired .*: no proven skill/)).toBeVisible();
     expect(errors).toEqual([]);
   });
