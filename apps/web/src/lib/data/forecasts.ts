@@ -75,7 +75,8 @@ export async function getScores(modelId: string): Promise<ForecastScore[]> {
   }));
 }
 
-/** Forecasts of one model, kind and horizon whose target is on or after `fromIso`, oldest first. */
+/** Forecasts of the latest version of one model, kind and horizon whose target is on or after
+ * `fromIso`, oldest first. */
 export async function getForecasts(
   modelId: string,
   kind: ForecastKind,
@@ -97,6 +98,9 @@ export async function getForecasts(
     from web.forecasts
     where model_id = ${modelId} and kind = ${kind} and horizon = ${horizon}
       and target_ts >= ${fromIso}::timestamptz
+      -- The current version only: an older version's backtest covers the same targets.
+      and version = (select max(version) from web.forecasts
+                     where model_id = ${modelId} and kind = ${kind})
     order by target_ts, issued_at
   `,
   );

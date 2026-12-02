@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { FilterBar } from "@/components/data/filter-bar";
@@ -17,6 +18,7 @@ import { getRecentRuns, getSeriesCatalog } from "@/lib/data/catalog";
 import { isDatabaseConfigured } from "@/lib/data/db";
 import { describeDatabaseError } from "@/lib/data/errors";
 import { DECLARED_GAPS } from "@/lib/data/declared-gaps";
+import { MODEL_DATA_NEEDS } from "@/lib/data/model-data-needs";
 import { paginate, parseFilters } from "@/lib/data/filters";
 import { formatNumber } from "@/lib/format";
 import { freshnessStatus, type FreshnessStatus } from "@/lib/freshness";
@@ -49,6 +51,47 @@ export default function DataPage({ searchParams }: PageProps<"/data">) {
           {DECLARED_GAPS.map((gap) => (
             <DataGapNotice key={gap.title} title={gap.title} reason={gap.reason} />
           ))}
+        </div>
+      </section>
+
+      <section id="better-data" className="scroll-mt-20 space-y-3">
+        <div className="max-w-3xl space-y-1">
+          <h2 className="text-lg font-semibold">What better data would unlock</h2>
+          <p className="text-sm text-text-secondary">
+            The forecasts use only free, redistributable data. These are the inputs a trading desk
+            would add, and what each would change. The pipeline is built for it: a new input is a
+            new catalogue series and a model feature, scored by the same tests against the same
+            benchmarks.
+          </p>
+        </div>
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 font-medium">Model</th>
+                <th className="px-3 py-2 font-medium">Data</th>
+                <th className="px-3 py-2 font-medium">What it would change</th>
+                <th className="px-3 py-2 font-medium">Why it is not here</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y align-top">
+              {MODEL_DATA_NEEDS.map((need) => (
+                <tr key={`${need.model}-${need.data}`}>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    <Link
+                      href={`/forecasts/${need.model}`}
+                      className="text-primary underline underline-offset-2"
+                    >
+                      {need.modelName}
+                    </Link>
+                  </td>
+                  <td className="px-3 py-2 font-medium">{need.data}</td>
+                  <td className="px-3 py-2 text-text-secondary">{need.gain}</td>
+                  <td className="px-3 py-2 text-text-secondary">{need.whyNot}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
     </main>
