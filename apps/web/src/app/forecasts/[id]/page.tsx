@@ -32,6 +32,7 @@ import {
   verdict,
 } from "@/lib/forecasts/models";
 import { cn } from "@/lib/utils";
+import { MonitorCard } from "@/components/forecasts/monitor-card";
 import { SignificanceCard } from "@/components/forecasts/significance-card";
 
 const CHART_HEIGHT = 320;
@@ -164,6 +165,15 @@ async function ForecastDetail({
 
       <ScoresTable model={model} scores={scores} unit={errorUnit} factor={factor} />
 
+      <MonitorCard
+        backtest={backtest}
+        live={live}
+        unit={errorUnit}
+        factor={factor}
+        decimals={model.decimals}
+        horizonLabel={`${horizon} ${model.horizonUnit}${horizon > 1 ? "s" : ""} ahead`}
+      />
+
       <SignificanceCard
         evaluations={evaluations}
         intervals={intervals}
@@ -207,6 +217,13 @@ async function ForecastDetail({
                 source revises.
               </li>
             </ul>
+            <p className="text-text-secondary">
+              With licensed data, this model would use more inputs:{" "}
+              <Link href="/data#better-data" className="text-primary underline underline-offset-2">
+                what better data would unlock
+              </Link>
+              .
+            </p>
             <p className="text-text-secondary">
               Target data:{" "}
               <Link href={model.href} className="text-primary underline underline-offset-2">
