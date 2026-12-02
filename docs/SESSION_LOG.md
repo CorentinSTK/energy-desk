@@ -764,3 +764,12 @@ Still open:
 - Lab: trade simulator removed, presets cut to three with a data-mining warning, Lab out of the main
   menu (linked from Research).
 - About: "Known limitations" section, linked from Forecasts.
+
+## 2026-12-02 — Research: TotalEnergies diesel option note
+
+- Second note on /research: "The diesel option TotalEnergies already gives away" (June 2026), revised.
+  Repriced on the French weekly pump price (EC Weekly Oil Bulletin) instead of heating-oil futures:
+  volatility 13.6 %, fair value 8.5 ct/L (Merton ≈ Black), premium income 77 M€/yr (the June version
+  had 258 M€: an arithmetic slip and the wrong underlying), expected profit small, 2026 ≈ −290 M€ to
+  date against a ~€5.8 bn upstream windfall. Computation: `worker/scripts/research_diesel_option.py`.
+- Research index no longer promises a monthly cadence.
