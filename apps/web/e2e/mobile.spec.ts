@@ -19,7 +19,6 @@ const PAGES = [
   "/forecasts",
   "/lab",
   "/lab/backtest",
-  "/lab/simulator",
   "/data",
   "/methodology",
   "/about",

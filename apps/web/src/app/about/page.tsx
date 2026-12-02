@@ -90,6 +90,51 @@ export default function AboutPage() {
         </ul>
       </Section>
 
+      <Section title="Known limitations">
+        <p>What I know to be weak, as of December 2026:</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <span className="text-foreground">Price backtests use the observed weather.</span> The
+            day-ahead price models are backtested with the wind and sunshine that actually happened,
+            a perfect weather forecast, for every version alike. The demand model already uses the
+            weather forecasts as they were issued; doing the same for the price models is the next
+            step.
+          </li>
+          <li>
+            <span className="text-foreground">The new models have no live record yet.</span> French
+            demand version 2 and day-ahead prices version 3 went live on 2 December 2026. Their
+            results so far are backtests; the live verdict needs about 30 scored forecasts.
+          </li>
+          <li>
+            <span className="text-foreground">The comparison with RTE is on the daily mean.</span>{" "}
+            RTE forecasts every hour and publishes in the morning; this model forecasts the daily
+            average and is issued in the evening, with a few more hours of weather forecasts.
+          </li>
+          <li>
+            <span className="text-foreground">One model failed.</span> The US crude stocks model
+            never beat assuming no change and was{" "}
+            <Link href="/forecasts/us_crude_stocks" className={LINK}>
+              retired
+            </Link>
+            ; its record stays.
+          </li>
+          <li>
+            <span className="text-foreground">Free data has gaps a desk would fill.</span> No
+            futures curves, no official carbon price (an unofficial proxy is used), no French
+            nuclear availability, no generation forecasts:{" "}
+            <Link href="/data#better-data" className={LINK}>
+              what better data would unlock
+            </Link>
+            .
+          </li>
+          <li>
+            <span className="text-foreground">Spreads are signals, not positions.</span> Spot
+            spreads (DE–FR power, cracks) show where value moved, but cannot be held as such; the
+            Lab says so in its results.
+          </li>
+        </ul>
+      </Section>
+
       <Section title="Author">
         <p>
           Built by {AUTHOR.name}, Master in Finance student at ESSEC Business School, Singapore.

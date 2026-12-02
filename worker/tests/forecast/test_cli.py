@@ -58,3 +58,28 @@ def test_one_failing_model_does_not_stop_the_others(monkeypatch) -> None:  # typ
     assert cli.run(args) == 1
     assert "fr_power_demand" not in ran
     assert "eu_storage_30d" in ran and "de_lu_da_price" in ran
+
+
+def test_retired_models_issue_nothing(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from worker.forecast import __main__ as cli
+
+    built: list[str] = []
+    monkeypatch.setattr(cli, "require", lambda value, name: "postgresql://x")
+    monkeypatch.setattr(cli, "connect", lambda url=None: _NullConn())
+    monkeypatch.setattr("worker.forecast.registry.load_history", lambda conn, codes: None)
+
+    def build(ids, *args, **kwargs):  # type: ignore[no-untyped-def]
+        built.extend(ids)
+        return []
+
+    monkeypatch.setattr(cli, "build_models", build)
+    assert cli.run(cli.parse_args(["--model", "us_crude_stocks", "--issue", "--dry-run"])) == 0
+    assert built == []
+
+
+class _NullConn:
+    def __enter__(self) -> "_NullConn":
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        return None

@@ -277,11 +277,6 @@ export default function MethodologyPage() {
               the Sharpe ratio is marked as not meaningful below 20 trades. For spot spreads, the
               P&amp;L measures a signal, not something one can hold.
             </li>
-            <li>
-              The simulator replays blocks of the series&apos; own daily changes (full history,
-              crisis or calm periods) with a fixed seed: it cannot produce moves larger than those
-              in its sample.
-            </li>
           </ul>
         </Section>
 

@@ -26,6 +26,8 @@ export interface ForecastModelInfo {
   limits: string[];
   /** Market page with the target series. */
   href: string;
+  /** Set when the model no longer issues forecasts: its record stays, with the reason. */
+  retired?: { since: string; reason: string };
 }
 
 export const FORECAST_MODELS: ForecastModelInfo[] = [
@@ -91,7 +93,12 @@ export const FORECAST_MODELS: ForecastModelInfo[] = [
     horizons: [1],
     headlineHorizon: 1,
     horizonUnit: "week",
-    cadence: "Weekly, on Tuesday, for the report EIA publishes on Wednesday",
+    cadence: "Weekly, on Tuesday, for the report EIA publishes on Wednesday (retired)",
+    retired: {
+      since: "2026-12-02",
+      reason:
+        "No skill: over 409 backtest weeks it was 3.6% less accurate than assuming no change (Diebold-Mariano p = 0.87), and its first live weeks were no better. The professional benchmark for this report, the analysts' consensus survey, is not public, and the largest weekly swing factor, crude imports and exports, needs commercial tanker tracking. New forecasts are no longer issued; the record stays as a documented negative result.",
+    },
     decimals: 1,
     method: [
       "Start from the average change of US crude stocks for that week of the year over the five previous years.",

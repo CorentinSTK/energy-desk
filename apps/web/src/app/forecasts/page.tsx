@@ -23,7 +23,7 @@ import {
 export const metadata: Metadata = {
   title: "Forecasts — Energy Desk",
   description:
-    "Three energy forecasts stored when issued, never edited, and scored against simple baselines in backtests and live.",
+    "Energy forecasts stored when issued, never edited, and scored against baselines and professional benchmarks, in backtests and live.",
 };
 
 export default function ForecastsPage() {
@@ -35,7 +35,12 @@ export default function ForecastsPage() {
           The point is not to beat the market but to be honest and measurable. Every live forecast
           is stored when it is issued and never edited, then scored when the real value is
           published. Each model is compared with two simple baselines on the same targets; it is
-          only said to beat them if it is at least 5% more accurate than each.
+          only said to beat them if it is at least 5% more accurate than each. Known weaknesses are
+          listed on the{" "}
+          <Link href="/about" className="text-primary underline underline-offset-2">
+            About
+          </Link>{" "}
+          page.
         </p>
       </div>
       <Suspense fallback={<ChartCardSkeleton height={320} />}>
@@ -61,11 +66,14 @@ async function Scoreboard() {
     );
   }
   const rows = await Promise.all(
-    FORECAST_MODELS.map(async (model) => ({
-      model,
-      scores: await attempt(`${model.id} scores`, getScores(model.id)),
-      latest: await attempt(`${model.id} latest`, getLatestLive(model.id)),
-    })),
+    // Retired models last: their record stays visible, below the live ones.
+    [...FORECAST_MODELS.filter((m) => !m.retired), ...FORECAST_MODELS.filter((m) => m.retired)].map(
+      async (model) => ({
+        model,
+        scores: await attempt(`${model.id} scores`, getScores(model.id)),
+        latest: await attempt(`${model.id} latest`, getLatestLive(model.id)),
+      }),
+    ),
   );
   return (
     <div className="grid gap-4 lg:grid-cols-3">
@@ -139,6 +147,11 @@ function ModelCard({
           </h2>
           <p className="text-sm text-text-secondary">{model.target}.</p>
           <p className="text-xs text-muted-foreground">{model.cadence}.</p>
+          {model.retired && (
+            <p className="w-fit rounded-md border border-warning/60 px-2 py-0.5 text-xs text-warning">
+              Retired {formatDate(model.retired.since)}: no proven skill
+            </p>
+          )}
         </div>
         <div className="rounded-md border p-3">
           <p className="text-xs text-muted-foreground">Latest live forecast</p>

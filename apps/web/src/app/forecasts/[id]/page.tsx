@@ -69,6 +69,12 @@ export default async function ForecastPage({ params, searchParams }: PageProps<"
         <p className="text-text-secondary">
           {model.target}. {model.cadence}.
         </p>
+        {model.retired && (
+          <div className="rounded-lg border border-warning/50 bg-warning/5 p-3 text-sm">
+            <p className="font-medium">Retired on {formatDate(model.retired.since)}</p>
+            <p className="mt-1 text-text-secondary">{model.retired.reason}</p>
+          </div>
+        )}
       </div>
       <Suspense fallback={<ChartCardSkeleton height={CHART_HEIGHT} />}>
         <ForecastDetail model={model} searchParams={searchParams} />

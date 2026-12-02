@@ -48,6 +48,13 @@ export default function ResearchPage() {
           </li>
         ))}
       </ul>
+      <p className="text-sm text-text-secondary">
+        To test a rule on the site&apos;s series yourself, with costs and a control period, see the{" "}
+        <Link href="/lab" className="text-primary underline underline-offset-2">
+          Lab
+        </Link>
+        .
+      </p>
       <p className="text-xs text-muted-foreground">
         Independent research by {AUTHOR.name}, for discussion; not investment advice.
       </p>

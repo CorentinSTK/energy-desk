@@ -105,7 +105,7 @@ async function CrudeContent({
         .
       </p>
       <RelatedForecasts ids={["us_crude_stocks"]} />
-      <RelatedPresets ids={["brent_wti_mean_reversion", "brent_trend"]} />
+      <RelatedPresets ids={["brent_trend"]} />
     </>
   );
 }

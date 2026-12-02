@@ -9,25 +9,25 @@ const field = (page: Page, label: string, exact = false) =>
 const winField = (page: Page) => field(page, "N", true);
 
 test.describe("lab", () => {
-  test("the overview links both tools and every preset", async ({ page }) => {
+  test("the overview links the backtester and every preset", async ({ page }) => {
     await page.goto("/lab");
     await expect(page.getByRole("heading", { level: 1, name: "Lab" })).toBeVisible();
     await expect(
       page.getByRole("link", { name: "DE–FR day-ahead spread, mean reversion" }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Trade simulator" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Trade simulator" })).toHaveCount(0);
   });
 
   test("a preset loads its rule into the form and the URL drives the rule", async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-    await page.goto("/lab/backtest?preset=brent_wti_mean_reversion");
+    await page.goto("/lab/backtest?preset=de_fr_mean_reversion");
     await expect(page.getByRole("heading", { level: 1, name: "Rule backtester" })).toBeVisible();
-    await expect(winField(page)).toHaveValue("120");
-    await winField(page).fill("60");
-    await page.getByRole("button", { name: "Run backtest" }).click();
-    await expect(page).toHaveURL(/win=60/);
     await expect(winField(page)).toHaveValue("60");
+    await winField(page).fill("90");
+    await page.getByRole("button", { name: "Run backtest" }).click();
+    await expect(page).toHaveURL(/win=90/);
+    await expect(winField(page)).toHaveValue("90");
     expect(errors).toEqual([]);
   });
 
@@ -37,21 +37,8 @@ test.describe("lab", () => {
     await expect(field(page, "Traded series")).toHaveValue("de_fr");
   });
 
-  test("the simulator validates the stop side", async ({ page }) => {
-    await page.goto("/lab/simulator?series=brent&side=long&entry=100&stop=110&target=120");
-    // The CI fixture database has no Brent history: the page then says the simulator is unavailable.
-    await expect(
-      page.getByText(/the stop must be below the entry|The simulator is unavailable/),
-    ).toBeVisible();
-    const unavailable = page.getByText("The simulator is unavailable");
-    test.skip(await unavailable.isVisible(), "no Brent history in this database");
-    await expect(
-      page.getByText("the stop must be below the entry").filter({ visible: true }),
-    ).toBeVisible();
-  });
-
   test("has no horizontal page scroll", async ({ page }) => {
-    await page.goto("/lab/backtest?preset=crack_low_percentile");
+    await page.goto("/lab/backtest?preset=diesel_crack_low_stocks");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
