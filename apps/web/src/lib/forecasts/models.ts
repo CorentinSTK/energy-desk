@@ -66,16 +66,18 @@ export const FORECAST_MODELS: ForecastModelInfo[] = [
     cadence: "Daily, after RTE éCO2mix publishes the previous day",
     decimals: 1,
     method: [
-      "French demand rises steeply in the cold because many homes heat with electricity. The model is a linear regression of daily consumption on heating and cooling degree-days of a population-weighted temperature (eight cities), the day of the week, public holidays and the month, fitted on the three years before the issue date.",
-      "It then adds its own average error over the last seven known days, which absorbs slow shifts the weather does not explain (energy savings, economic activity).",
+      "French demand rises steeply in the cold because many homes heat with electricity. Version 2 is a gradient-boosted tree ensemble per horizon (scikit-learn's histogram gradient boosting, the LightGBM algorithm), trained on six years of history and refitted every Monday.",
+      "Inputs: the population-weighted temperature of the target day (eight cities) and of the three days before it (buildings take days to cool down), heating and cooling degree-days, weekday, public holidays and bridge days, the season, a slow trend, and the latest known consumption. Trees capture what a linear model cannot: heating that saturates in deep cold, weekday effects that change with the season.",
+      "Temperatures not yet observed come from the weather forecast, corrected for its recent bias by lead time. Backtests use the weather forecasts as they were issued at the time (Open-Meteo archives, from 2024), not the observed weather, so backtest and live are comparable.",
+      "Version 2 replaced version 1 (a linear regression on degree-days) on 2 December 2026 after beating it at every horizon by 30–43 % in mean absolute error on the same archived forecasts (Diebold-Mariano p < 0.001).",
     ],
     baselines: {
       naive: "The latest known consumption on the same weekday (one or two weeks earlier).",
       seasonal: "The average of the same calendar day over the five previous years.",
     },
     limits: [
-      "Backtests use the observed temperature of each target day, a perfect weather forecast; live forecasts use the Open-Meteo weather forecast, so live errors will be larger than backtest errors.",
-      "Strikes, exceptional events and unusual holiday bridges are not modelled.",
+      "RTE's day-ahead forecast is published the morning before the target day; this model is issued in the evening, with a few more hours of weather forecasts. RTE optimises an hourly forecast; the comparison here is on the daily average only.",
+      "Strikes, exceptional events and school holidays are not modelled.",
       "Recent days are real-time data, later replaced by consolidated values; scores follow the revision.",
     ],
     href: "/markets/power?zone=fr&tab=balance",

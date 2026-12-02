@@ -8,12 +8,19 @@ forecasts (French temperatures; German wind and sunshine for the day-ahead price
   temperature used for each target is kept in the forecast's inputs.
 """
 
-from datetime import date
+from collections.abc import Callable
+from datetime import date, timedelta
 from typing import Any
 
 import httpx
 
 from worker.catalog import SeriesSpec, load_catalog
+from worker.forecast.archived_weather import (
+    BIAS_GAP_DAYS,
+    BIAS_WINDOW_DAYS,
+    fetch_temperature_by_lead,
+    lead_bias,
+)
 from worker.forecast.models.da_price import TargetWeather
 from worker.forecast.models.da_price import WeatherForTargets as PriceWeatherForTargets
 from worker.forecast.models.fr_power import CITY_WEIGHTS, WeatherForTargets
@@ -23,6 +30,7 @@ from worker.sources.open_meteo_de import parse_location
 HOLIDAYS_URL = "https://calendrier.api.gouv.fr/jours-feries/metropole.json"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 FORECAST_DAYS = 10
+PAST_DAYS = 3
 
 
 def parse_holidays(body: dict[str, str]) -> set[date]:
@@ -69,6 +77,9 @@ def forecast_weather(client: httpx.Client) -> WeatherForTargets:
             "daily": "temperature_2m_mean",
             "timezone": "Europe/Paris",
             "forecast_days": FORECAST_DAYS,
+            # The days just before the targets may not be in the observed archive yet (version 2
+            # uses the three days before each target: thermal inertia).
+            "past_days": PAST_DAYS,
         },
     )
     weighted = weighted_forecast(body if isinstance(body, list) else [body], cities)
@@ -77,6 +88,36 @@ def forecast_weather(client: httpx.Client) -> WeatherForTargets:
         return {t: weighted[t] for t in targets if t in weighted}, "Open-Meteo weather forecast"
 
     return target_weather
+
+
+def city_locations() -> dict[str, tuple[str, str]]:
+    """The eight French cities of the temperature archive, as (latitude, longitude) strings."""
+    out = {}
+    for spec in load_catalog("open_meteo").series:
+        lat, lon = spec.source_ref.split(",")
+        out[spec.code.split(".")[2]] = (lat, lon)
+    return out
+
+
+def forecast_temperature_as_of(
+    client: httpx.Client, observed: dict[date, float], issued: date
+) -> Callable[[date, date], float | None]:
+    """Live demand forecasts (version 2): the Open-Meteo forecast of each day, minus the recent bias
+    of the same lead against the observed temperature (archived_weather.lead_bias), estimated from
+    the archived forecasts of the last weeks."""
+    live, _ = forecast_weather(client)([issued + timedelta(days=k) for k in range(FORECAST_DAYS)])
+    window_start = issued - timedelta(days=BIAS_WINDOW_DAYS + BIAS_GAP_DAYS + 5)
+    by_lead = fetch_temperature_by_lead(
+        client, city_locations(), CITY_WEIGHTS, window_start, issued - timedelta(days=1)
+    )
+
+    def temperature(issue: date, day: date) -> float | None:
+        lead = max((day - issue).days, 1)
+        bias = lead_bias(by_lead.get(lead, {}), observed, issue)
+        value = live.get(day)
+        return None if value is None or bias is None else value - bias
+
+    return temperature
 
 
 def forecast_price_weather(client: httpx.Client, french: bool) -> PriceWeatherForTargets:

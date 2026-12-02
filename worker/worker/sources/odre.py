@@ -37,6 +37,9 @@ SLOT = timedelta(minutes=30)
 HISTORY_START = date(2015, 1, 1)  # matches the weather history used by the demand forecast (M6)
 COLUMNS = (
     "consommation",
+    # RTE's own day-ahead consumption forecast, published in the morning of the day before (seen
+    # on 1 Dec 2026 at 08:38 UTC for the whole of 2 Dec). A professional benchmark (ADR 0020).
+    "prevision_j1",
     "nucleaire",
     "eolien",
     "solaire",

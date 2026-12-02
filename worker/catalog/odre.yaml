@@ -24,6 +24,20 @@ series:
     publication_lag_days: 1
     plausible_min: 20000
     plausible_max: 110000
+  - code: odre.fr.load_forecast_j1
+    name: France electricity consumption, RTE day-ahead forecast
+    commodity: power
+    region: FR
+    unit: "MW"
+    frequency: daily
+    gap_threshold_days: 1
+    source_ref: prevision_j1
+    description: >-
+      RTE's forecast of consumption made the day before (J-1), average power over the day. A
+      forecast, not an outcome: used as the professional benchmark of the demand model (ADR 0020).
+    delivery_lead_days: 1  # tomorrow's forecast is published the day before
+    plausible_min: 20000
+    plausible_max: 110000
   - code: odre.fr.gen.nuclear
     name: France generation, nuclear
     commodity: power

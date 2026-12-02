@@ -14,29 +14,55 @@ import sys
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 
+import httpx
 import psycopg
 
 from worker.config import get_settings, require
-from worker.forecast import registry
+from worker.forecast import archived_weather, registry
 from worker.forecast.backtest import backtest
 from worker.forecast.core import Forecast, Model, with_interval
 from worker.forecast.data import History
 from worker.forecast.evaluation import compare_forecasts, evaluate_benchmarks
-from worker.forecast.live_inputs import fetch_holidays, forecast_price_weather, forecast_weather
+from worker.forecast.live_inputs import (
+    city_locations,
+    fetch_holidays,
+    forecast_price_weather,
+    forecast_temperature_as_of,
+    forecast_weather,
+)
 from worker.forecast.metrics import score
-from worker.forecast.models import da_price
+from worker.forecast.models import da_price, fr_power
 from worker.forecast.models.eu_storage import EuStorage30d
-from worker.forecast.models.fr_power import FrPowerDemand, observed_weather
+from worker.forecast.models.fr_power import CITY_WEIGHTS, FrPowerDemand, observed_weather
+from worker.forecast.models.fr_power_v2 import FrPowerDemandV2, observed_temperatures
 from worker.forecast.models.us_crude import UsCrudeStocks
 from worker.http_client import make_client
 
 MODEL_CLASSES: dict[str, type[Model]] = {
     "eu_storage_30d": EuStorage30d,
-    "fr_power_demand": FrPowerDemand,
+    "fr_power_demand": FrPowerDemandV2,
     "us_crude_stocks": UsCrudeStocks,
     "de_lu_da_price": da_price.DayAheadPrice,
     "fr_da_price": da_price.DayAheadPrice,
 }
+
+#: Other versions that can still be run (--version), e.g. to backtest a candidate before it
+#: replaces the current one, or to re-run an old one on the same inputs.
+OTHER_VERSIONS: dict[str, dict[str, type[Model]]] = {
+    "fr_power_demand": {"1": FrPowerDemand, "2": FrPowerDemandV2},
+}
+
+#: Archived weather forecasts exist for all eight French cities from this date (ADR 0020).
+ARCHIVED_WEATHER_START = date(2024, 1, 1)
+
+
+def model_class(model_id: str, version: str | None) -> type[Model]:
+    if version is None or version == MODEL_CLASSES[model_id].version:
+        return MODEL_CLASSES[model_id]
+    try:
+        return OTHER_VERSIONS[model_id][version]
+    except KeyError:
+        raise ValueError(f"{model_id} has no version {version!r}") from None
 
 
 # The workflow is scheduled at 22:30 UTC, but GitHub can start scheduled runs hours late (seen:
@@ -51,20 +77,64 @@ def scheduled_issue_date(now: datetime) -> date:
     return now.date()
 
 
-def model_inputs(model_id: str) -> Sequence[str]:
+def model_inputs(model_id: str, version: str | None = None) -> Sequence[str]:
     """Series a model reads, known before it is built (the price models have one per zone)."""
     if model_id.endswith("_da_price"):
         return da_price.inputs_for(da_price.ZONES[model_id.removesuffix("_da_price")])
-    return MODEL_CLASSES[model_id].inputs
+    return model_class(model_id, version).inputs
 
 
-def build_models(ids: Sequence[str], history: History, live: bool) -> list[Model]:
+def archived_temperatures(
+    client: httpx.Client, history: History
+) -> archived_weather.TemperatureAsOf:
+    """Backtests: the bias-corrected weather forecast of each day as it was on the issue date."""
+    by_lead = archived_weather.fetch_temperature_by_lead(
+        client, city_locations(), CITY_WEIGHTS, ARCHIVED_WEATHER_START, datetime.now(UTC).date()
+    )
+    return archived_weather.as_of(by_lead, observed_temperatures(history))
+
+
+def targets_weather(as_of: archived_weather.TemperatureAsOf) -> fr_power.WeatherForTargets:
+    """Version 1's interface (target days only): its targets are issue + 1 … issue + 7 days."""
+
+    def target_weather(targets: list[date]) -> tuple[dict[date, float], str]:
+        issued = min(targets) - timedelta(days=1)
+        values = {t: v for t in targets if (v := as_of(issued, t)) is not None}
+        return values, "archived weather forecast, bias-corrected (Open-Meteo Previous Runs)"
+
+    return target_weather
+
+
+def build_models(
+    ids: Sequence[str],
+    history: History,
+    live: bool,
+    version: str | None = None,
+    issued: date | None = None,
+    archived: bool = False,
+) -> list[Model]:
     """Instantiate models; weather-driven models need target-day weather (and French holidays)."""
     models: list[Model] = []
     with make_client() as client:
         for model_id in ids:
-            if model_id == "fr_power_demand":
-                weather = forecast_weather(client) if live else observed_weather(history)
+            cls = model_class(model_id, version) if model_id == "fr_power_demand" else None
+            if cls is FrPowerDemandV2:
+                if live:
+                    observed = observed_temperatures(history)
+                    day = issued or scheduled_issue_date(datetime.now(UTC))
+                    as_of = forecast_temperature_as_of(client, observed, day)
+                    label = "Open-Meteo weather forecast, bias-corrected"
+                else:
+                    as_of = archived_temperatures(client, history)
+                    label = "archived weather forecast, bias-corrected (Open-Meteo Previous Runs)"
+                models.append(FrPowerDemandV2(fetch_holidays(client), as_of, label))
+            elif cls is FrPowerDemand:
+                if live:
+                    weather = forecast_weather(client)
+                elif archived:
+                    weather = targets_weather(archived_temperatures(client, history))
+                else:
+                    weather = observed_weather(history)
                 models.append(FrPowerDemand(fetch_holidays(client), weather))
             elif model_id.endswith("_da_price"):
                 zone = da_price.ZONES[model_id.removesuffix("_da_price")]
@@ -95,16 +165,27 @@ def run(args: argparse.Namespace) -> int:
     ids = list(MODEL_CLASSES) if args.model == "all" else [args.model]
     url = require(get_settings().database_url, "DATABASE_URL")
     failed: list[str] = []
-    with psycopg.connect(url) as conn:
-        codes = {code for model_id in ids for code in model_inputs(model_id)}
+    # TCP keepalives: a backtest computes for half an hour between reads and writes, and an idle
+    # connection to the hosted database was dropped (2 Dec 2026).
+    with psycopg.connect(
+        url, keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=5
+    ) as conn:
+        codes = {code for model_id in ids for code in model_inputs(model_id, args.version)}
         history = registry.load_history(conn, set() if args.evaluate else codes)
         for model_id in ids:
             if args.evaluate:
-                evaluate(conn, StoredModel(model_id))
+                evaluate(conn, StoredModel(model_id, args.version))
                 conn.commit()
                 continue
             try:
-                [model] = build_models([model_id], history, live=not args.backtest)
+                [model] = build_models(
+                    [model_id],
+                    history,
+                    live=not args.backtest,
+                    version=args.version,
+                    issued=args.date,
+                    archived=args.archived_weather,
+                )
                 run_model(conn, model, history, args)
             except Exception as error:
                 conn.rollback()
@@ -141,11 +222,11 @@ def run_model(
 
 
 class StoredModel:
-    """A model as stored in the registry (id and current version), for --evaluate: no inputs."""
+    """A model as stored in the registry (id and version), for --evaluate: no inputs."""
 
-    def __init__(self, model_id: str) -> None:
+    def __init__(self, model_id: str, version: str | None = None) -> None:
         self.id = model_id
-        self.version = MODEL_CLASSES[model_id].version
+        self.version = version or MODEL_CLASSES[model_id].version
 
 
 def evaluate(conn: psycopg.Connection, model: Model | StoredModel) -> None:
@@ -220,6 +301,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--since", type=date.fromisoformat, default=date(2019, 1, 1))
     parser.add_argument("--until", type=date.fromisoformat)
     parser.add_argument("--dry-run", action="store_true", help="print, write nothing")
+    parser.add_argument("--version", help="run another version of the model (backtests, tests)")
+    parser.add_argument(
+        "--archived-weather",
+        action="store_true",
+        help="version 1 demand backtest on archived weather forecasts instead of observed weather",
+    )
     args = parser.parse_args(argv)
     if args.date and args.issue and not args.dry_run:
         # A live forecast is made now: storing one for another date would misdate the registry.
