@@ -32,6 +32,7 @@ from worker.forecast.live_inputs import (
 )
 from worker.forecast.metrics import score
 from worker.forecast.models import da_price, fr_power
+from worker.forecast.models.da_price_v3 import DayAheadPriceV3, inputs_v3
 from worker.forecast.models.eu_storage import EuStorage30d
 from worker.forecast.models.fr_power import CITY_WEIGHTS, FrPowerDemand, observed_weather
 from worker.forecast.models.fr_power_v2 import FrPowerDemandV2, observed_temperatures
@@ -42,14 +43,16 @@ MODEL_CLASSES: dict[str, type[Model]] = {
     "eu_storage_30d": EuStorage30d,
     "fr_power_demand": FrPowerDemandV2,
     "us_crude_stocks": UsCrudeStocks,
-    "de_lu_da_price": da_price.DayAheadPrice,
-    "fr_da_price": da_price.DayAheadPrice,
+    "de_lu_da_price": DayAheadPriceV3,
+    "fr_da_price": DayAheadPriceV3,
 }
 
 #: Other versions that can still be run (--version), e.g. to backtest a candidate before it
 #: replaces the current one, or to re-run an old one on the same inputs.
 OTHER_VERSIONS: dict[str, dict[str, type[Model]]] = {
     "fr_power_demand": {"1": FrPowerDemand, "2": FrPowerDemandV2},
+    "de_lu_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3},
+    "fr_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3},
 }
 
 #: Archived weather forecasts exist for all eight French cities from this date (ADR 0020).
@@ -80,7 +83,10 @@ def scheduled_issue_date(now: datetime) -> date:
 def model_inputs(model_id: str, version: str | None = None) -> Sequence[str]:
     """Series a model reads, known before it is built (the price models have one per zone)."""
     if model_id.endswith("_da_price"):
-        return da_price.inputs_for(da_price.ZONES[model_id.removesuffix("_da_price")])
+        zone = da_price.ZONES[model_id.removesuffix("_da_price")]
+        if model_class(model_id, version) is DayAheadPriceV3:
+            return inputs_v3(zone)
+        return da_price.inputs_for(zone)
     return model_class(model_id, version).inputs
 
 
@@ -136,6 +142,16 @@ def build_models(
                 else:
                     weather = observed_weather(history)
                 models.append(FrPowerDemand(fetch_holidays(client), weather))
+            elif model_id.endswith("_da_price") and (
+                model_class(model_id, version) is DayAheadPriceV3
+            ):
+                zone = da_price.ZONES[model_id.removesuffix("_da_price")]
+                price_weather = (
+                    forecast_price_weather(client, zone.french)
+                    if live
+                    else da_price.observed_weather(history, zone.french)
+                )
+                models.append(DayAheadPriceV3(zone, price_weather, fetch_holidays(client)))
             elif model_id.endswith("_da_price"):
                 zone = da_price.ZONES[model_id.removesuffix("_da_price")]
                 price_weather = (
@@ -165,11 +181,7 @@ def run(args: argparse.Namespace) -> int:
     ids = list(MODEL_CLASSES) if args.model == "all" else [args.model]
     url = require(get_settings().database_url, "DATABASE_URL")
     failed: list[str] = []
-    # TCP keepalives: a backtest computes for half an hour between reads and writes, and an idle
-    # connection to the hosted database was dropped (2 Dec 2026).
-    with psycopg.connect(
-        url, keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=5
-    ) as conn:
+    with connect(url) as conn:
         codes = {code for model_id in ids for code in model_inputs(model_id, args.version)}
         history = registry.load_history(conn, set() if args.evaluate else codes)
         for model_id in ids:
@@ -197,24 +209,42 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
+def connect(url: str | None = None) -> psycopg.Connection:
+    """A database connection with TCP keepalives (long runs sit idle between reads and writes)."""
+    return psycopg.connect(
+        url or require(get_settings().database_url, "DATABASE_URL"),
+        keepalives=1,
+        keepalives_idle=30,
+        keepalives_interval=10,
+        keepalives_count=5,
+    )
+
+
 def run_model(
     conn: psycopg.Connection, model: Model, history: History, args: argparse.Namespace
 ) -> None:
-    if not args.dry_run:
-        registry.sync_model(conn, model)
     if args.backtest:
         forecasts = run_backtest(model, history, args.since, args.until)
+        print_forecasts(model, forecasts)
         if not args.dry_run:
-            registry.replace_backtest(conn, model, forecasts)
-    else:
-        now = datetime.now(UTC)
-        issued = args.date or scheduled_issue_date(now)
-        forecasts = issue(conn, model, history, issued)
-        if registry.already_issued(conn, model, forecasts):
-            print(f"[{model.id} v{model.version}] already issued for {issued}: nothing added")
-            return
-        if not args.dry_run:
-            registry.insert_live(conn, model, forecasts, issued_at=now)
+            # A backtest computes for up to an hour; the hosted database closes connections idle
+            # that long even with keepalives (2 Dec 2026), so results are written on a new one.
+            with connect() as fresh:
+                registry.sync_model(fresh, model)
+                registry.replace_backtest(fresh, model, forecasts)
+                evaluate(fresh, model)
+                fresh.commit()
+        return
+    if not args.dry_run:
+        registry.sync_model(conn, model)
+    now = datetime.now(UTC)
+    issued = args.date or scheduled_issue_date(now)
+    forecasts = issue(conn, model, history, issued)
+    if registry.already_issued(conn, model, forecasts):
+        print(f"[{model.id} v{model.version}] already issued for {issued}: nothing added")
+        return
+    if not args.dry_run:
+        registry.insert_live(conn, model, forecasts, issued_at=now)
     print_forecasts(model, forecasts)
     if not args.dry_run:
         evaluate(conn, model)
