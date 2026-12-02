@@ -12,7 +12,7 @@ LNG, LPG and power — using free public data, and lets the user:
 
 1. **See** where each market stands today, in under a minute, from a single home page.
 2. **Understand** why: stocks against seasonal norms, curve structure, flows, positioning.
-3. **Test** ideas on history: rule backtests and Monte-Carlo trade simulations.
+3. **Test** ideas on history: rule backtests (the Monte-Carlo trade simulator was removed on 2 Dec 2026).
 4. **Forecast** a small set of variables, and **score every forecast against what actually happened**,
    publicly and permanently.
 
@@ -77,7 +77,8 @@ global markets (they are priced globally). Non-European gas and power markets ar
 /markets/freight          Freight & shipping (tankers, LNG carriers, chokepoints)   [later phase]
 /forecasts                Forecast registry and live scoreboard
 /forecasts/[id]           One forecast model: method, history, accuracy vs realised
-/lab                      Research lab: rule backtests and trade simulator
+/lab                      Research lab: rule backtests (linked from Research, not in the main menu)
+/research                 Dated trade ideas and notes, with later updates
 /data                     Data catalogue: every series, source, unit, frequency, licence, freshness, gaps
 /methodology              How everything is computed; known limitations; data licensing
 /about                    About the project and the author
@@ -361,6 +362,8 @@ Initial models (phase 1), chosen because the target is published on a fixed sche
    Version 2 (ADR 0020, from 2 Dec 2026): gradient-boosted trees per horizon with thermal inertia and
    recent consumption, benchmarked against RTE's own day-ahead forecast; backtests use archived weather
    forecasts (bias-corrected by lead), never the observed weather.
+   (The US crude stocks model, model 1, was retired on 2 Dec 2026: no skill against no change,
+   Diebold-Mariano p = 0.87 over 409 backtest weeks; its record stays and no live forecast is issued.)
 3. **EU gas storage fill level in 30 days** (GIE): seasonal trajectory + recent injection pace.
 
 Phase 2 (ADR 0016): day-ahead base price for Germany-Luxembourg and France, two days ahead (issued in
@@ -376,18 +379,18 @@ and sunshine; +14 % (DE-LU) and +4 % (FR) against version 2, Diebold-Mariano sig
 
 ## 7. Lab
 
-Two tools, both with honest outputs (costs, drawdowns, sample size, caveats).
+One tool with honest outputs (costs, drawdowns, sample size, caveats). On 2 Dec 2026, before review by
+professionals, the trade simulator was removed (little value to a trader) and the presets cut to three
+examples of the method, with a data-mining warning; the Lab left the main menu.
 
-1. **Rule backtester** on spreads and outright series. Presets (M7, ADR 0010): DE–FR day-ahead spread
-   mean reversion, Brent–WTI mean reversion, 3-2-1 crack at a three-year low, diesel crack vs US
-   distillate stocks against their seasonal norm, Brent above its 100-day average. The spec's original
+1. **Rule backtester** on spreads and outright series. Presets (M7, ADR 0010; trimmed 2 Dec 2026): DE–FR
+   day-ahead spread mean reversion, diesel crack vs US distillate stocks against their seasonal norm
+   (a losing example, kept on purpose), Brent above its 100-day average. The spec's original
    futures-spread and US gas storage presets wait for data with a usable history. The user sets entry/exit
    rules from a small, safe rule grammar (thresholds, z-scores, percentiles, crossovers) — never
    arbitrary code. Output: equity curve, drawdown, trade list, hit rate, average win/loss, Sharpe,
    turnover, cost sensitivity, and an explicit "in-sample" warning.
-2. **Trade simulator** (Monte-Carlo): pick a series, an entry level, a stop and a target; simulate paths by
-   block bootstrap of historical changes (regime selectable: full history, crisis periods, calm periods);
-   show fill probability, P&L distribution, probability of target vs stop, expected time in trade.
+2. ~~Trade simulator~~ (Monte-Carlo, block bootstrap): removed on 2 Dec 2026.
 
 ---
 

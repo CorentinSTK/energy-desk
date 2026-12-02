@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import { runBacktest } from "./backtest";
 import { alignSignal, computeIndicator, isoWeek, type Points } from "./indicators";
 import { parseRule, PRESETS, type Rule, ruleQuery } from "./rules";
-import { histogram, mulberry32, regimeRuns, simulate } from "./simulate";
-import { dailyVolatility, parseSimulator, settingsProblem } from "./simulator-params";
 
 const day = (i: number) =>
   new Date(Date.UTC(2024, 0, 1) + i * 864e5).toISOString().slice(0, 19) + "Z";
@@ -138,14 +136,14 @@ describe("backtest", () => {
 describe("rules from the URL", () => {
   it("starts from the preset and ignores invalid values", () => {
     const { preset, rule } = parseRule({
-      preset: "brent_wti_mean_reversion",
+      preset: "de_fr_mean_reversion",
       win: "99999",
       traded: "us_crude_stocks",
       eth: "abc",
     });
-    expect(preset?.id).toBe("brent_wti_mean_reversion");
-    expect(rule.indicator.window).toBe(120); // 99999 is out of bounds
-    expect(rule.traded).toBe("brent_wti"); // a signal-only series cannot be traded
+    expect(preset?.id).toBe("de_fr_mean_reversion");
+    expect(rule.indicator.window).toBe(60); // 99999 is out of bounds
+    expect(rule.traded).toBe("de_fr"); // a signal-only series cannot be traded
     expect(rule.entry.threshold).toBe(2);
   });
 
@@ -160,77 +158,5 @@ describe("rules from the URL", () => {
     for (const preset of PRESETS) {
       expect(parseRule({ preset: preset.id, ...ruleQuery(preset.rule) }).rule).toEqual(preset.rule);
     }
-  });
-});
-
-describe("simulator", () => {
-  const history = pts(Array.from({ length: 400 }, (_, i) => 50 + 5 * Math.sin(i / 10) + (i % 7)));
-  const input = {
-    points: history,
-    regime: "full" as const,
-    side: "long" as const,
-    entry: history.at(-1)![1],
-    stop: history.at(-1)![1] - 5,
-    target: history.at(-1)![1] + 5,
-    horizon: 60,
-    paths: 500,
-    blockSize: 20,
-    seed: 42,
-  };
-
-  it("is reproducible for a given seed", () => {
-    expect(simulate(input)).toEqual(simulate(input));
-    expect(simulate({ ...input, seed: 7 })).not.toEqual(simulate(input));
-    expect(mulberry32(1)()).toBe(mulberry32(1)());
-  });
-
-  it("accounts for every filled path", () => {
-    const result = simulate(input)!;
-    expect(result.filled).toBe(1); // entry at the current level fills at once
-    expect(result.targetFirst + result.stopFirst + result.timedOut).toBeCloseTo(1);
-    expect(result.pnl).toHaveLength(500);
-  });
-
-  it("separates crisis and calm changes without joining periods", () => {
-    const series: Points = [
-      ["2020-02-28T00:00:00Z", 1],
-      ["2020-03-02T00:00:00Z", 2],
-      ["2020-03-03T00:00:00Z", 4],
-      ["2020-07-01T00:00:00Z", 5],
-      ["2020-07-02T00:00:00Z", 8],
-    ];
-    expect(regimeRuns(series, "crisis")).toEqual([[2]]);
-    expect(regimeRuns(series, "calm")).toEqual([[3]]);
-    expect(regimeRuns(series, "full")).toEqual([[1, 2, 1, 3]]);
-  });
-});
-
-describe("histogram", () => {
-  it("puts every value in one bin, the maximum in the last", () => {
-    const bins = histogram([0, 1, 2, 3, 4], 2);
-    expect(bins.map((b) => b.count)).toEqual([2, 3]);
-    expect(histogram([], 5)).toEqual([]);
-    expect(histogram([1, 1], 5)).toEqual([{ from: 1, to: 1, count: 2 }]);
-  });
-});
-
-describe("simulator settings", () => {
-  const history: Points = pts(Array.from({ length: 300 }, (_, i) => 100 + (i % 2 ? 1 : -1)));
-
-  it("derive defaults from the series and bound the inputs", () => {
-    const s = parseSimulator({ series: "not_a_series", horizon: "9999", seed: "-5" }, history);
-    expect(s.series).toBe("brent");
-    expect(s.horizon).toBe(250);
-    expect(s.seed).toBe(1);
-    expect(s.entry).toBe(history.at(-1)![1]);
-    expect(s.stop).toBeLessThan(s.entry);
-    expect(s.target).toBeGreaterThan(s.entry);
-    expect(dailyVolatility(history)).toBeGreaterThan(1.9);
-  });
-
-  it("refuse a stop on the wrong side", () => {
-    const s = parseSimulator({ side: "short", entry: "100", stop: "95", target: "90" }, history);
-    expect(settingsProblem(s)).toMatch(/stop must be above/);
-    expect(settingsProblem({ ...s, stop: 105 })).toBeNull();
   });
 });

@@ -756,3 +756,11 @@ Still open:
   with a dated update ("What happened since", EIA data read live plus cited press sources), a proposed
   adjustment of the trade, and a contact link for the full note.
 - Navigation gains "Research"; the inline header bar now starts at 880 px (it needed 652 px).
+
+## 2026-12-02 — Clean-up before professional review
+
+- US crude stocks forecast retired (no skill, DM p = 0.87): shown as retired with its reason; the
+  worker no longer issues it; its record and evaluations stay.
+- Lab: trade simulator removed, presets cut to three with a data-mining warning, Lab out of the main
+  menu (linked from Research).
+- About: "Known limitations" section, linked from Forecasts.

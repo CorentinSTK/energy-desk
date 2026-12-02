@@ -33,7 +33,6 @@ const MARKETS: NavItem[] = [
 const TOOLS: NavItem[] = [
   { href: "/research", label: "Research" },
   { href: "/forecasts", label: "Forecasts" },
-  { href: "/lab", label: "Lab" },
   { href: "/data", label: "Data" },
   { href: "/methodology", label: "Methodology" },
 ];

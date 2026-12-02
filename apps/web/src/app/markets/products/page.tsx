@@ -103,7 +103,7 @@ async function ProductsContent({
         </Link>
         .
       </p>
-      <RelatedPresets ids={["crack_low_percentile", "diesel_crack_low_stocks"]} />
+      <RelatedPresets ids={["diesel_crack_low_stocks"]} />
     </>
   );
 }

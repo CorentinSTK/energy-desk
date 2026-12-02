@@ -17,7 +17,6 @@ const PATHS = [
   "/forecasts",
   "/lab",
   "/lab/backtest",
-  "/lab/simulator",
   "/data",
   "/methodology",
   "/about",

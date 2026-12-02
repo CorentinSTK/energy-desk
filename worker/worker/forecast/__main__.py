@@ -47,6 +47,10 @@ MODEL_CLASSES: dict[str, type[Model]] = {
     "fr_da_price": DayAheadPriceV3,
 }
 
+#: Models that no longer issue live forecasts (their record and evaluations stay). US crude stocks:
+#: no skill against no change (DM p = 0.87 over 409 backtest weeks), retired on 2 Dec 2026.
+RETIRED = {"us_crude_stocks"}
+
 #: Other versions that can still be run (--version), e.g. to backtest a candidate before it
 #: replaces the current one, or to re-run an old one on the same inputs.
 OTHER_VERSIONS: dict[str, dict[str, type[Model]]] = {
@@ -179,6 +183,11 @@ def run(args: argparse.Namespace) -> int:
     """Each model is built and run on its own: a failing input (e.g. the weather forecast API)
     stops only the models that need it. Any failure makes the exit code 1, so the run shows red."""
     ids = list(MODEL_CLASSES) if args.model == "all" else [args.model]
+    if args.issue:
+        retired = [i for i in ids if i in RETIRED]
+        for model_id in retired:
+            print(f"[{model_id}] retired: no live forecast issued")
+        ids = [i for i in ids if i not in RETIRED]
     url = require(get_settings().database_url, "DATABASE_URL")
     failed: list[str] = []
     with connect(url) as conn:
