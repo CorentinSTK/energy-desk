@@ -792,3 +792,14 @@ Still open:
   of its standardised move and its distance from the middle of its five-year range (unofficial
   futures left out: contract rolls make false jumps); the latest scored live forecast of each model.
 - Navigation: Today replaces Methodology (still in the footer); Home links to the full sheet.
+
+## 2026-12-03 — Milestone T, part 2: where Europe's gas comes from
+
+- Gas page, Flows tab: weekly stacked imports (LNG send-out, pipeline entries by origin) for the last
+  year, and the latest complete week against a year earlier, including the net storage withdrawal.
+  A week is shown only when every series published every day of it; not a full balance (Norway into
+  Germany and EU production are declared gaps).
+- Stacked line charts now start at zero.
+- /data#better-data: the clean spark spread, and why it is missing (spot power, TTF futures only).
+- Worker tests can no longer reach the network (a socket guard): the demand backtest's archived-weather
+  download had made the CI worker job hang.

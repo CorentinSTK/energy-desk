@@ -61,6 +61,9 @@ test.describe("gas market page", () => {
   test("has no horizontal page scroll", async ({ page }) => {
     await page.goto("/markets/gas?tab=flows");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Where is Europe's gas coming from this week?" }),
+    ).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
