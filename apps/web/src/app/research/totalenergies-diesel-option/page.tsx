@@ -117,11 +117,11 @@ export default function TotalEnergiesOptionNote() {
       <Section title="1. TotalEnergies already sells this option, for free">
         <p>
           In the 2026 Hormuz crisis TotalEnergies capped diesel at 2.25 €/L in its French stations,
-          and at 1.99 €/L for about 825,000 of its household energy customers. For the customer, a
-          cap pays max(price − cap, 0) per litre: a call option. For TotalEnergies it is a call
-          written without a premium, decided under political pressure rather than priced, offered to
-          everyone rather than to those who need it, and unhedged. I estimate its cost at about 375
-          M€ for the first months of 2026, after a 10 ct/L discount at the end of 2022.
+          and all fuels at 1.99 €/L for its household electricity and gas customers. For the
+          customer, a cap pays max(price − cap, 0) per litre: a call option. For TotalEnergies it is
+          a call written without a premium, decided under political pressure rather than priced,
+          offered to everyone rather than to those who need it, and unhedged. By my estimate it cost
+          several hundred million euros in 2026, after a 10 ct/L discount at the end of 2022.
         </p>
         <p>
           A haulier, for whom diesel can be a third of costs, needs the opposite: a price fixed in
@@ -213,10 +213,11 @@ export default function TotalEnergiesOptionNote() {
         <p>
           For an insurer the risk is not diversifiable: in a crisis every client is paid at once.
           TotalEnergies is the exception. Its published sensitivity is about $2.3 billion of
-          adjusted net operating income for each $10/bbl on oil prices. Brent averaged about $27/bbl
-          more in 2026 than in 2025 (EIA data), worth roughly €5.8 billion to the group; the option
-          book would have lost about 0.3 billion, around 5 % of it. The scenario that makes the
-          product pay out is the one in which the seller earns most.
+          adjusted net operating income for each $10/bbl on the average liquids price (2025 filings,
+          stated for a $70–80 Brent environment). Brent averaged about $27/bbl more in 2026 than in
+          2025 (EIA data): extrapolated, roughly €5.8 billion for the group, an order of magnitude
+          rather than an estimate. The option book would have lost about 0.3 billion, around 5 % of
+          it. The scenario that makes the product pay out is the one in which the seller earns most.
         </p>
         <p>
           The case is therefore not profit. It is to turn an ad hoc, political cap into a priced,
@@ -256,10 +257,10 @@ export default function TotalEnergiesOptionNote() {
 
       <p className="text-xs text-muted-foreground">
         Independent research for discussion; not investment advice. The author is not affiliated
-        with TotalEnergies. Cap levels, customer numbers and the group&apos;s oil-price sensitivity
-        are as published by TotalEnergies; the cost of the caps is the author&apos;s estimate.
-        Pricing, simulation and backtest: EC Weekly Oil Bulletin (French diesel, taxes included,
-        2005–2026), Merton (1976), seed 42; see the{" "}
+        with TotalEnergies. Cap levels and the group&apos;s oil-price sensitivity are as published
+        by TotalEnergies (sensitivity: 2025 results filed with the SEC); the cost of the caps is the
+        author&apos;s estimate. Pricing, simulation and backtest: EC Weekly Oil Bulletin (French
+        diesel, taxes included, 2005–2026), Merton (1976), seed 42; see the{" "}
         <a href={SCRIPT_URL} className={LINK} target="_blank" rel="noreferrer">
           script
         </a>

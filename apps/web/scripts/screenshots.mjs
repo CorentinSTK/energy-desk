@@ -18,8 +18,8 @@ const PAGES = [
   { name: "home", path: "/" },
   { name: "gas", path: "/markets/gas" },
   { name: "power", path: "/markets/power" },
-  { name: "forecasts", path: "/forecasts/eu_storage_30d" },
-  { name: "lab", path: "/lab/backtest?preset=brent_wti_mean_reversion" },
+  { name: "forecasts", path: "/forecasts/fr_power_demand" },
+  { name: "research", path: "/research/diesel-cracks-2027" },
   { name: "freight", path: "/markets/freight" },
 ];
 const THEMES = ["dark", "light"];

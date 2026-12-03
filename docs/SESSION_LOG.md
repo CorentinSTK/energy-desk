@@ -773,3 +773,14 @@ Still open:
   had 258 M€: an arithmetic slip and the wrong underlying), expected profit small, 2026 ≈ −290 M€ to
   date against a ~€5.8 bn upstream windfall. Computation: `worker/scripts/research_diesel_option.py`.
 - Research index no longer promises a monthly cadence.
+
+## 2026-12-02 — Checks before sharing with traders
+
+- TotalEnergies note: facts checked online. The $2.3 bn per $10/bbl sensitivity is confirmed (2025
+  SEC filings, valid around $70–80 Brent: the 2026 windfall is now called an extrapolation); the caps
+  (2.25 €/L diesel, 1.99 €/L for electricity and gas customers) are confirmed; the "825,000
+  customers" figure could not be found and was removed, and the cap cost is given as an order of
+  magnitude.
+- README: research, model results, retired model, Lab without simulator; screenshots regenerated
+  (French demand forecast, diesel note).
+- Forecast verdict badges show the model version they are based on.

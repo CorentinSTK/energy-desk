@@ -99,7 +99,10 @@ function ScoreLine({
 }) {
   return (
     <div className="space-y-1">
-      <VerdictBadge verdict={verdict(score)} label={label} />
+      <VerdictBadge
+        verdict={verdict(score)}
+        label={score ? `${label} (v${score.version})` : label}
+      />
       {score && (
         <dl className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-xs">
           <dt className="text-muted-foreground">Mean absolute error</dt>

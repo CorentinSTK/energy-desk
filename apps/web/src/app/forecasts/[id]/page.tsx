@@ -122,14 +122,17 @@ async function ForecastDetail({
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <VerdictBadge
-          verdict={verdict(scores ? headlineScore(scores, model, "live") : undefined)}
-          label="Live"
-        />
-        <VerdictBadge
-          verdict={verdict(scores ? headlineScore(scores, model, "backtest") : undefined)}
-          label="Backtest"
-        />
+        {(["live", "backtest"] as const).map((kind) => {
+          const score = scores ? headlineScore(scores, model, kind) : undefined;
+          const name = kind === "live" ? "Live" : "Backtest";
+          return (
+            <VerdictBadge
+              key={kind}
+              verdict={verdict(score)}
+              label={score ? `${name} (v${score.version})` : name}
+            />
+          );
+        })}
       </div>
 
       <LatestForecasts model={model} latest={latest} unit={unit} factor={factor} />
