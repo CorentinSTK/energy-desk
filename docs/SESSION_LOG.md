@@ -803,3 +803,12 @@ Still open:
 - /data#better-data: the clean spark spread, and why it is missing (spot power, TTF futures only).
 - Worker tests can no longer reach the network (a socket guard): the demand backtest's archived-weather
   download had made the CI worker job hang.
+
+## 2026-12-03 — Milestone T, part 3: the weather outlook
+
+- Migration 014 (`market.weather_outlook`, `web.weather_outlook`), written daily by the forecast job:
+  ten days of French temperature, German wind and German sunshine with five-year normals. ADR 0022.
+- /outlook (menu: Weather): three charts against normal with takeaways, and the demand model's
+  latest forecast with its weather effect. First issue stored by hand on 3 Dec 2026: German wind at
+  about 71 % of normal for the week (the day-ahead price reached 558 €/MWh on 3 Dec), France colder
+  than normal from 7 Dec.

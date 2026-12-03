@@ -31,6 +31,10 @@ a stored observation. Missing data is shown as missing, never estimated.
     14 % (DE-LU) and 4 % (FR) better than the previous version.
   - A US crude stocks model that never beat "no change" is kept on the site as a retired, documented
     failure.
+- **Today and Weather** (`/today`, `/outlook`): the morning sheet (next releases with the last value
+  against its norm, a screener of unusual series, the latest forecasts against outcomes) and the next
+  ten days of French temperature, German wind and German sunshine against their five-year normal,
+  with what the cold means for French demand.
 - **Research** (`/research`): dated trade ideas and notes, with what happened since. For example, a
   diesel crack trade idea (wait for a washout before buying the 2027 crack) and a priced diesel cap
   for TotalEnergies (Merton jump-diffusion on the French pump price, Monte Carlo P&L).

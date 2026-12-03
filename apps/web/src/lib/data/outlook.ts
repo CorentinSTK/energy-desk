@@ -1,0 +1,46 @@
+import "server-only";
+
+import { cacheLife } from "next/cache";
+
+import { query } from "./query";
+
+/** One row of `web.weather_outlook` (migration 014): the latest ten-day outlook. */
+export interface OutlookPoint {
+  issuedOn: string;
+  variable: "fr_temperature" | "de_wind" | "de_solar";
+  targetDay: string;
+  forecast: number;
+  normal: number | null;
+  normalMin: number | null;
+  normalMax: number | null;
+  unit: string;
+  source: string;
+}
+
+const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+
+export async function getWeatherOutlook(): Promise<OutlookPoint[]> {
+  "use cache: remote";
+  cacheLife("hours");
+  const rows = await query(
+    "getWeatherOutlook",
+    (sql) => sql`
+    select to_char(issued_on, 'YYYY-MM-DD') as issued_on, variable,
+           to_char(target_day, 'YYYY-MM-DD') as target_day, forecast, normal, normal_min,
+           normal_max, unit, source
+    from web.weather_outlook
+    order by variable, target_day
+  `,
+  );
+  return rows.map((r) => ({
+    issuedOn: r.issued_on as string,
+    variable: r.variable as OutlookPoint["variable"],
+    targetDay: r.target_day as string,
+    forecast: Number(r.forecast),
+    normal: num(r.normal),
+    normalMin: num(r.normal_min),
+    normalMax: num(r.normal_max),
+    unit: r.unit as string,
+    source: r.source as string,
+  }));
+}

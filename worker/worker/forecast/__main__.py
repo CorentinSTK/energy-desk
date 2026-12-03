@@ -18,7 +18,7 @@ import httpx
 import psycopg
 
 from worker.config import get_settings, require
-from worker.forecast import archived_weather, registry
+from worker.forecast import archived_weather, outlook, registry
 from worker.forecast.backtest import backtest
 from worker.forecast.core import Forecast, Model, with_interval
 from worker.forecast.data import History
@@ -212,10 +212,43 @@ def run(args: argparse.Namespace) -> int:
                 conn.rollback()
                 failed.append(model_id)
                 print(f"[{model_id}] FAILED: {type(error).__name__}: {error}", file=sys.stderr)
+        if args.issue and args.model == "all":
+            try:
+                issue_outlook(conn, history, args.dry_run)
+            except Exception as error:
+                conn.rollback()
+                failed.append("weather_outlook")
+                print(f"[weather_outlook] FAILED: {type(error).__name__}: {error}", file=sys.stderr)
     if failed:
         print(f"{len(failed)} model(s) failed: {', '.join(failed)}", file=sys.stderr)
         return 1
     return 0
+
+
+#: Days of weather outlook shown, from today (ADR 0022).
+OUTLOOK_DAYS = 10
+
+
+def issue_outlook(conn: psycopg.Connection, history: History, dry_run: bool) -> None:
+    """Store today's ten-day weather outlook with its normals (migration 014)."""
+    today = datetime.now(UTC).date()
+    targets = [today + timedelta(days=k) for k in range(OUTLOOK_DAYS)]
+    with make_client() as client:
+        temperatures, _ = forecast_weather(client)(targets)
+        price_weather, _ = forecast_price_weather(client, False)(targets)
+    rows = outlook.build_outlook(
+        history,
+        today,
+        {
+            "fr_temperature": temperatures,
+            "de_wind": {d: w.wind for d, w in price_weather.items()},
+            "de_solar": {d: w.solar for d, w in price_weather.items()},
+        },
+    )
+    print(f"[weather_outlook] {len(rows)} rows for {today}")
+    if not dry_run:
+        outlook.store(conn, rows)
+        conn.commit()
 
 
 def connect(url: str | None = None) -> psycopg.Connection:
