@@ -31,10 +31,10 @@ const MARKETS: NavItem[] = [
 ];
 
 const TOOLS: NavItem[] = [
+  { href: "/today", label: "Today" },
   { href: "/research", label: "Research" },
   { href: "/forecasts", label: "Forecasts" },
   { href: "/data", label: "Data" },
-  { href: "/methodology", label: "Methodology" },
 ];
 
 function isActive(pathname: string, href: string): boolean {

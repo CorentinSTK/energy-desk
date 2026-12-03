@@ -224,3 +224,42 @@ export async function getIntervalQuality(modelId: string): Promise<IntervalQuali
     intervalScore: Number(r.interval_score),
   }));
 }
+
+/** The latest scored live forecast of each model (shortest horizon), for the morning page. */
+export interface ScoredForecast {
+  modelId: string;
+  version: string;
+  targetTs: string;
+  horizon: number;
+  point: number;
+  realised: number;
+  naive: number | null;
+  rte: number | null;
+}
+
+export async function getLatestScoredLive(): Promise<ScoredForecast[]> {
+  "use cache: remote";
+  cacheLife("hours");
+  const rows = await query(
+    "getLatestScoredLive",
+    (sql) => sql`
+    select distinct on (model_id) model_id, version,
+           to_char(target_ts at time zone 'UTC', ${ISO_UTC}) as target_ts, horizon, point, realised,
+           (baselines ->> 'naive')::double precision as naive,
+           (baselines ->> 'rte')::double precision as rte
+    from web.forecasts
+    where kind = 'live' and realised is not null
+    order by model_id, target_ts desc, horizon
+  `,
+  );
+  return rows.map((r) => ({
+    modelId: r.model_id as string,
+    version: r.version as string,
+    targetTs: r.target_ts as string,
+    horizon: Number(r.horizon),
+    point: Number(r.point),
+    realised: Number(r.realised),
+    naive: num(r.naive),
+    rte: num(r.rte),
+  }));
+}

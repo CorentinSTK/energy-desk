@@ -79,6 +79,7 @@ global markets (they are priced globally). Non-European gas and power markets ar
 /forecasts/[id]           One forecast model: method, history, accuracy vs realised
 /lab                      Research lab: rule backtests (linked from Research, not in the main menu)
 /research                 Dated trade ideas and notes, with later updates
+/today                    Morning sheet: next releases, unusual-series screener, latest forecasts vs outcomes
 /data                     Data catalogue: every series, source, unit, frequency, licence, freshness, gaps
 /methodology              How everything is computed; known limitations; data licensing
 /about                    About the project and the author

@@ -12,6 +12,7 @@ const PATHS = [
   "/markets/products",
   "/markets/lpg",
   "/markets/freight",
+  "/today",
   "/research",
   "/research/diesel-cracks-2027",
   "/research/totalenergies-diesel-option",
