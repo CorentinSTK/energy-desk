@@ -784,3 +784,11 @@ Still open:
 - README: research, model results, retired model, Lab without simulator; screenshots regenerated
   (French demand forecast, diesel note).
 - Forecast verdict badges show the model version they are based on.
+
+## 2026-12-03 — Milestone T, part 1: the morning sheet (/today)
+
+- /today: next scheduled releases (EIA petroleum and gas storage, CFTC, day-ahead auction, AGSI+)
+  with the last value against its norm; a screener ranking every fresh official series by the larger
+  of its standardised move and its distance from the middle of its five-year range (unofficial
+  futures left out: contract rolls make false jumps); the latest scored live forecast of each model.
+- Navigation: Today replaces Methodology (still in the footer); Home links to the full sheet.
