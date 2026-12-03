@@ -58,6 +58,7 @@ def test_one_failing_model_does_not_stop_the_others(monkeypatch) -> None:  # typ
     monkeypatch.setattr("worker.forecast.registry.load_history", lambda conn, codes: None)
     monkeypatch.setattr(cli, "build_models", build)
     monkeypatch.setattr(cli, "run_model", lambda conn, model, history, args: ran.append(model.id))
+    monkeypatch.setattr(cli, "issue_outlook", lambda conn, history, dry_run: None)
     args = cli.parse_args(["--model", "all", "--issue", "--dry-run"])
     assert cli.run(args) == 1
     assert "fr_power_demand" not in ran
