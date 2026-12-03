@@ -12,8 +12,12 @@ def test_every_model_has_its_inputs_and_builds(
 ) -> None:
     inputs = model_inputs(model_id)
     assert inputs and all(isinstance(c, str) for c in inputs)
-    # Backtest mode builds without network access except French holidays, stubbed here.
+    # Backtest mode reads French holidays and archived weather forecasts online: stubbed here.
     monkeypatch.setattr("worker.forecast.__main__.fetch_holidays", lambda client: set())
+    monkeypatch.setattr(
+        "worker.forecast.__main__.archived_temperatures",
+        lambda client, history: lambda issued, day: None,
+    )
     [model] = build_models([model_id], History(), live=False)
     assert model.id == model_id
     assert tuple(model.inputs) == tuple(inputs)
