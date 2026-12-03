@@ -23,6 +23,12 @@ def test_daily_means_per_lead_need_a_full_local_day() -> None:
     assert out[2] == {date(2024, 1, 1): 3.0}
 
 
+def test_daily_sums_for_irradiance() -> None:
+    b = body({"2024-06-01": [100.0] * 24})
+    out = daily_means_by_lead(b, "temperature_2m", leads=(1,), total=True)
+    assert out[1] == {date(2024, 6, 1): 101.0 * 24}  # hourly W/m² summed: Wh/m²
+
+
 def test_a_missing_lead_fails_loudly() -> None:
     with pytest.raises(ValueError):
         daily_means_by_lead(body({"2024-01-01": [1.0] * 24}, leads=1), "temperature_2m", (1, 2))

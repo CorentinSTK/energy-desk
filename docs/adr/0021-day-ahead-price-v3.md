@@ -44,10 +44,36 @@ entry price is not a market price, not that the forecast is that valuable: not p
 
 n = 1,419 targets per zone. Version 3 replaces version 2 for both zones from 2 December 2026.
 
+## Revision (3 December 2026): backtests on the weather forecasts as issued
+
+The results above gave every version the observed wind and sunshine of the target day, a perfect
+weather forecast. Backtests now read the archived forecasts as they were on each issue date
+(Open-Meteo Previous Runs, `worker/forecast/price_weather.py`): German 100 m wind (from early March
+2024, checked live) and shortwave radiation (hourly W/m², summed over the local day and converted to
+MJ/m² by `worker.units`), and for France the archived temperature already used by the demand model
+(ADR 0020). Each is corrected per lead for its mean difference with the observed index over the 60
+days ending a week before the issue, and live forecasts are now corrected the same way, so backtest
+and live inputs are alike.
+
+Same targets for all four runs (n = 950, 17 April 2024 – 1 December 2026), MAE in €/MWh:
+
+| Zone | naive | v2 observed | v2 archived | v3 observed | v3 archived | v3 vs v2 (archived) |
+|---|---|---|---|---|---|---|
+| DE-LU | 24.57 | 15.01 | 15.58 | 14.05 | **13.92** | **+10.6 %, DM −3.50, p < 0.001** |
+| FR | 19.04 | 15.78 | 15.88 | 16.00 | **15.84** | +0.3 %, DM −0.12, p = 0.45 |
+
+- **Germany:** the gain of version 3 holds on the forecasts available at the time (+10.6 % against
+  version 2, +43 % against tomorrow's price).
+- **France:** the 4 % gain does not hold on this period: the two versions are equally accurate.
+  Version 3 stays live for France because it is no worse and shares the German structure; the model
+  page says so. Reverting would need the site to choose a version other than the latest.
+- **Forecast weather is not worse than observed weather for version 3** (DE-LU 13.92 vs 14.05, FR
+  15.84 vs 16.00, p = 0.17 and 0.006). The auction clears on the day before, on forecasts: the
+  forecast is what the market priced, so it is the better input. Version 2, a linear model on the
+  target's weather only, loses 1–4 % with the forecast.
+- Stored backtests of both versions were replaced by the archived-weather runs (from 15 April 2024).
+
 ## Consequences
 
-- Backtests still use the observed weather of the target day (a perfect weather forecast), for all
-  versions alike; archived wind and solar forecasts (as ADR 0020 does for temperature) are the next
-  step.
 - Backtests write their results on a new database connection after computing: the hosted database
   closed connections idle for the length of a backtest even with TCP keepalives.

@@ -39,9 +39,10 @@ TIMEOUT = httpx.Timeout(120.0, connect=10.0)
 
 
 def daily_means_by_lead(
-    body: Mapping[str, Any], variable: str, leads: Sequence[int] = LEADS
+    body: Mapping[str, Any], variable: str, leads: Sequence[int] = LEADS, total: bool = False
 ) -> dict[int, dict[date, float]]:
-    """Daily means of `variable` per lead day from one location's hourly answer (local times)."""
+    """Daily means (or, with `total`, sums) of `variable` per lead day from one location's hourly
+    answer (local times). A sum of hourly mean irradiances (W/m²) is in Wh/m²."""
     hourly = body["hourly"]
     times: list[str] = hourly["time"]
     out: dict[int, dict[date, float]] = {}
@@ -53,7 +54,11 @@ def daily_means_by_lead(
         for t, v in zip(times, values, strict=True):
             if v is not None:
                 by_day[date.fromisoformat(t[:10])].append(float(v))
-        out[lead] = {d: sum(vs) / len(vs) for d, vs in by_day.items() if len(vs) >= MIN_HOURS}
+        out[lead] = {
+            d: sum(vs) if total else sum(vs) / len(vs)
+            for d, vs in by_day.items()
+            if len(vs) >= MIN_HOURS
+        }
     return out
 
 
@@ -82,10 +87,26 @@ def fetch_temperature_by_lead(
     timezone: str = "Europe/Paris",
 ) -> dict[int, dict[date, float]]:
     """Weighted daily mean temperature forecast per lead day 1-7, one request per WINDOW_DAYS."""
+    return fetch_by_lead(client, locations, weights, start, end, "temperature_2m", timezone)
+
+
+def fetch_by_lead(
+    client: httpx.Client,
+    locations: Mapping[str, tuple[str, str]],
+    weights: Mapping[str, float],
+    start: date,
+    end: date,
+    variable: str,
+    timezone: str,
+    leads: Sequence[int] = LEADS,
+    total: bool = False,
+) -> dict[int, dict[date, float]]:
+    """Weighted daily mean (or sum, see daily_means_by_lead) of an hourly variable, per lead day,
+    as forecast by the runs `lead` days before; one request per WINDOW_DAYS."""
     default_timeout = client.timeout
     client.timeout = TIMEOUT
     try:
-        return _fetch(client, locations, weights, start, end, timezone)
+        return _fetch(client, locations, weights, start, end, variable, timezone, leads, total)
     finally:
         client.timeout = default_timeout
 
@@ -96,13 +117,16 @@ def _fetch(
     weights: Mapping[str, float],
     start: date,
     end: date,
+    variable: str,
     timezone: str,
+    leads: Sequence[int],
+    total: bool,
 ) -> dict[int, dict[date, float]]:
     names = list(locations)
     per_location: dict[str, dict[int, dict[date, float]]] = {
-        n: {lead: {} for lead in LEADS} for n in names
+        n: {lead: {} for lead in leads} for n in names
     }
-    variables = ",".join(f"temperature_2m_previous_day{lead}" for lead in LEADS)
+    variables = ",".join(f"{variable}_previous_day{lead}" for lead in leads)
     window_start = start
     while window_start <= end:
         window_end = min(end, window_start + timedelta(days=WINDOW_DAYS - 1))
@@ -121,7 +145,7 @@ def _fetch(
         window_start = window_end + timedelta(days=1)
         bodies = body if isinstance(body, list) else [body]
         for name, one in zip(names, bodies, strict=True):
-            for lead, days in daily_means_by_lead(one, "temperature_2m").items():
+            for lead, days in daily_means_by_lead(one, variable, leads, total).items():
                 per_location[name][lead].update(days)
     return weighted_by_lead(per_location, weights)
 

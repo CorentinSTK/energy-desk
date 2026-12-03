@@ -12,8 +12,10 @@ zones: the national German ones mostly fall on the same days (Christmas, Easter,
 
 Same issue time, target and horizon as version 2 (ADR 0016): the evening after the noon auction has
 priced tomorrow, for the day after (horizon 2). Same baselines; version 2 stays as a benchmark.
-Weather of the target day is the one input from after the issue date, as in version 2: observed in
-backtests (a perfect weather forecast, for both versions), forecast live.
+Weather of tomorrow and the target day is the one input from after the issue date. Live, the
+Open-Meteo forecast; in backtests, the archived forecast as it was on the issue date (from March
+2024), or the observed weather (a perfect forecast). Both forecasts are corrected per lead for their
+recent bias against the observed index (`worker.forecast.price_weather`).
 """
 
 from collections.abc import Mapping
@@ -239,7 +241,7 @@ class DayAheadPriceV3(Model):
             return []
         target = issued + timedelta(days=HORIZON)
         tomorrow = issued + timedelta(days=1)
-        weather, label = self._target_weather([tomorrow, target])
+        weather, label = self._target_weather(issued, [tomorrow, target])
         row = self._row(history, target, weather.get(target), weather.get(tomorrow))
         if row is None:
             return []

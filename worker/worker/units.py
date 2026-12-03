@@ -30,6 +30,8 @@ _FACTORS: dict[tuple[str, str], float] = {
     ("kb", "thousand m³"): M3_PER_BARREL,
     ("GWh", "TWh"): 1e-3,
     ("kWh/d", "GWh/d"): 1e-6,
+    # Irradiation: 1 Wh/m² = 3600 J/m² (a day's sum of hourly mean irradiances in W/m² is in Wh/m²).
+    ("Wh/m²", "MJ/m²"): 3600 / 1e6,
 }
 
 

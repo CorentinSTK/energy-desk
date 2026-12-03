@@ -14,7 +14,8 @@ weekday one week before the target.
 
 Weather of the target day is the one input from after the issue date. Live forecasts read the
 Open-Meteo weather forecast at issue time and keep it in the forecast's inputs; backtests use the
-observed weather (a perfect weather forecast), so backtest errors are smaller than live ones.
+observed weather (a perfect weather forecast) by default, or the archived weather forecast as it
+was on the issue date (`worker.forecast.price_weather`, from March 2024).
 """
 
 from collections.abc import Callable, Sequence
@@ -54,8 +55,9 @@ class TargetWeather:
     temperature: float | None = None
 
 
-# Weather of target days: target dates → ({date: weather}, label kept in the inputs).
-WeatherForTargets = Callable[[list[date]], tuple[dict[date, TargetWeather], str]]
+# Weather of target days as known on the issue date: (issue date, target dates) → ({date: weather},
+# label kept in the inputs).
+WeatherForTargets = Callable[[date, list[date]], tuple[dict[date, TargetWeather], str]]
 
 
 def site_mean(history: History, codes: Sequence[str], day: date) -> float | None:
@@ -163,7 +165,7 @@ class DayAheadPrice(Model):
         coef, *_ = np.linalg.lstsq(x, y, rcond=None)
 
         target = issued + timedelta(days=HORIZON)
-        weather, label = self._target_weather([target])
+        weather, label = self._target_weather(issued, [target])
         w = weather.get(target)
         if w is None or (self.zone.french and w.temperature is None):
             return []
@@ -211,7 +213,7 @@ class DayAheadPrice(Model):
 def observed_weather(full_history: History, french: bool) -> WeatherForTargets:
     """Backtests: the observed weather of target days (a perfect weather forecast)."""
 
-    def target_weather(targets: list[date]) -> tuple[dict[date, TargetWeather], str]:
+    def target_weather(issued: date, targets: list[date]) -> tuple[dict[date, TargetWeather], str]:
         out = {t: w for t in targets if (w := observed(full_history, t, french)) is not None}
         return out, "observed weather (backtest: perfect weather forecast)"
 

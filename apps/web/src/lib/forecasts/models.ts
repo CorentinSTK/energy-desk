@@ -129,14 +129,14 @@ export const FORECAST_MODELS: ForecastModelInfo[] = [
     method: [
       "Forecasts are issued in the evening, when the noon auction has already priced tomorrow, so the target is the day after tomorrow and tomorrow's price is the latest known value. That price carries the cost level of gas and carbon.",
       "Version 3 forecasts the change from tomorrow's price with gradient-boosted trees (scikit-learn's histogram gradient boosting, the LightGBM algorithm): trees cannot extrapolate price levels they have not seen, but day-to-day changes are bounded. Inputs: German wind and sunshine on the target day and tomorrow (Open-Meteo, six sites each), the gas price (TTF front month) and a carbon proxy, the other coupled zone's price for tomorrow, the shape of tomorrow's hourly prices (peak, trough, negative hours), the weekday, holidays and the season. Two years of history, recent days weighted more (half-life 90 days), refitted every Monday.",
-      "Version 3 replaced version 2 (a weighted linear regression) on 2 December 2026 after beating it on the same 1,419 targets of 2023–2026 by 14 % in mean absolute error (Diebold-Mariano p < 0.001).",
+      "Version 3 replaced version 2 (a weighted linear regression) on 2 December 2026. Backtested on the weather forecasts as they were issued (950 targets, April 2024 – December 2026), it is 11 % more accurate than version 2 in mean absolute error (Diebold-Mariano p < 0.001) and 43 % more accurate than tomorrow's price.",
     ],
     baselines: {
       naive: "Tomorrow's price, the latest known: no change.",
       seasonal: "The price on the same weekday one week before the target.",
     },
     limits: [
-      "Backtests use the observed weather of each target day, a perfect weather forecast; live forecasts use the Open-Meteo forecast, so live errors will be larger than backtest errors.",
+      "Backtests use the archived weather forecasts (Open-Meteo Previous Runs, from March 2024) as they were on each issue date, corrected for their recent bias as live forecasts are, so backtest and live are comparable. The auction itself clears on forecasts, which is why the forecast weather does as well as the observed weather.",
       "Wind and sunshine are proxies for wind and solar output, which are not forecast directly: the official day-ahead generation forecasts are published after the auction.",
       "Holidays are French public holidays for both zones; most German national holidays fall on the same days.",
       "The carbon input is an unofficial exchange-traded proxy, not the EUA settlement price; plant outages and interconnector limits are not modelled.",
@@ -158,14 +158,14 @@ export const FORECAST_MODELS: ForecastModelInfo[] = [
     method: [
       "Forecasts are issued in the evening, when the noon auction has already priced tomorrow, so the target is the day after tomorrow and tomorrow's price is the latest known value. That price carries the cost level of gas and carbon.",
       "Version 3 forecasts the change from tomorrow's price with gradient-boosted trees (scikit-learn's histogram gradient boosting, the LightGBM algorithm): trees cannot extrapolate price levels they have not seen, but day-to-day changes are bounded. Inputs: German wind and sunshine on the target day and tomorrow (Open-Meteo, six sites each), the gas price (TTF front month) and a carbon proxy, the other coupled zone's price for tomorrow, the shape of tomorrow's hourly prices (peak, trough, negative hours), the weekday, holidays and the season, and the cold (heating degree-days of the population-weighted temperature of eight French cities). Two years of history, recent days weighted more (half-life 90 days), refitted every Monday.",
-      "Version 3 replaced version 2 (a weighted linear regression) on 2 December 2026 after beating it on the same 1,419 targets of 2023–2026 by 4 % in mean absolute error (Diebold-Mariano p = 0.018).",
+      "Version 3 replaced version 2 (a weighted linear regression) on 2 December 2026, on a 4 % gain measured with the observed weather. Backtested on the weather forecasts as they were issued (950 targets, April 2024 – December 2026), the two versions are equally accurate (0.3 % apart, Diebold-Mariano p = 0.45): version 3 is kept because it is no worse and shares the German model's structure, not because it is better. Both are 17 % more accurate than tomorrow's price.",
     ],
     baselines: {
       naive: "Tomorrow's price, the latest known: no change.",
       seasonal: "The price on the same weekday one week before the target.",
     },
     limits: [
-      "Backtests use the observed weather of each target day, a perfect weather forecast; live forecasts use the Open-Meteo forecast, so live errors will be larger than backtest errors.",
+      "Backtests use the archived weather forecasts (Open-Meteo Previous Runs, from March 2024) as they were on each issue date, corrected for their recent bias as live forecasts are, so backtest and live are comparable. The auction itself clears on forecasts, which is why the forecast weather does as well as the observed weather.",
       "Wind and sunshine are proxies for wind and solar output, which are not forecast directly: the official day-ahead generation forecasts are published after the auction.",
       "French prices depend heavily on nuclear availability, for which there is no free source: the edge over tomorrow's price is smaller than in Germany.",
       "The carbon input is an unofficial exchange-traded proxy, not the EUA settlement price; plant outages and interconnector limits are not modelled.",

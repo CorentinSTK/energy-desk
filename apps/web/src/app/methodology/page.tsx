@@ -242,9 +242,9 @@ export default function MethodologyPage() {
             </li>
             <li>
               Backtests are walk-forward: each past forecast uses only the data published on its
-              issue date. They use today&apos;s revised data, and the French demand backtest uses
-              the observed weather, so backtest errors are optimistic; live and backtest results are
-              always shown separately.
+              issue date. They use today&apos;s revised data; weather-driven models read the weather
+              forecasts as they were issued (archived, from 2024), not the observed weather. Live
+              and backtest results are always shown separately.
             </li>
             <li>
               90% intervals are the 5th–95th percentiles of earlier errors at the same horizon (at

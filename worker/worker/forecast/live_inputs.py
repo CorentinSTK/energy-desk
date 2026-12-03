@@ -21,9 +21,16 @@ from worker.forecast.archived_weather import (
     fetch_temperature_by_lead,
     lead_bias,
 )
+from worker.forecast.data import History
 from worker.forecast.models.da_price import TargetWeather
 from worker.forecast.models.da_price import WeatherForTargets as PriceWeatherForTargets
 from worker.forecast.models.fr_power import CITY_WEIGHTS, WeatherForTargets
+from worker.forecast.models.fr_power_v2 import observed_temperatures
+from worker.forecast.price_weather import (
+    fetch_price_weather_by_lead,
+    live_bias_window,
+    price_weather,
+)
 from worker.http_client import get_json
 from worker.sources.open_meteo_de import parse_location
 
@@ -120,9 +127,9 @@ def forecast_temperature_as_of(
     return temperature
 
 
-def forecast_price_weather(client: httpx.Client, french: bool) -> PriceWeatherForTargets:
-    """Live day-ahead price forecasts: German wind and solar indices from the Open-Meteo forecast,
-    for the same sites as the archive series (and the French temperature), fetched once."""
+def forecast_price_indices(client: httpx.Client) -> tuple[dict[date, float], dict[date, float]]:
+    """German wind (km/h) and solar (MJ/m²) indices from the Open-Meteo forecast, for the same
+    sites as the archive series, by day (past PAST_DAYS days to FORECAST_DAYS ahead)."""
     specs = load_catalog("open_meteo_de").series
     locations = sorted({s.source_ref.split("|")[0] for s in specs})
     body = get_json(
@@ -139,11 +146,17 @@ def forecast_price_weather(client: httpx.Client, french: bool) -> PriceWeatherFo
         },
     )
     bodies = dict(zip(locations, body if isinstance(body, list) else [body], strict=True))
-    wind = price_weather_index(specs, bodies, "wind100")
-    solar = price_weather_index(specs, bodies, "radiation")
+    return price_weather_index(specs, bodies, "wind100"), price_weather_index(
+        specs, bodies, "radiation"
+    )
+
+
+def forecast_price_weather(client: httpx.Client, french: bool) -> PriceWeatherForTargets:
+    """The raw Open-Meteo forecast of the price models' weather (the weather outlook, ADR 0022)."""
+    wind, solar = forecast_price_indices(client)
     temperature = forecast_weather(client) if french else None
 
-    def target_weather(targets: list[date]) -> tuple[dict[date, TargetWeather], str]:
+    def target_weather(issued: date, targets: list[date]) -> tuple[dict[date, TargetWeather], str]:
         temps = temperature(targets)[0] if temperature else {}
         out = {}
         for t in targets:
@@ -152,6 +165,29 @@ def forecast_price_weather(client: httpx.Client, french: bool) -> PriceWeatherFo
         return out, "Open-Meteo weather forecast"
 
     return target_weather
+
+
+def corrected_price_weather(
+    client: httpx.Client, history: History, issued: date, french: bool
+) -> PriceWeatherForTargets:
+    """Live day-ahead price forecasts: the Open-Meteo forecast corrected per lead for its recent
+    bias against the observed indices, as in backtests (worker.forecast.price_weather)."""
+    wind, solar = forecast_price_indices(client)
+    start, end = live_bias_window(issued)
+    wind_by_lead, solar_by_lead = fetch_price_weather_by_lead(client, start, end)
+    temperature = (
+        forecast_temperature_as_of(client, observed_temperatures(history), issued)
+        if french
+        else None
+    )
+    return price_weather(
+        wind_by_lead,
+        solar_by_lead,
+        history,
+        temperature,
+        "Open-Meteo weather forecast, bias-corrected",
+        live=(wind, solar),
+    )
 
 
 def price_weather_index(
