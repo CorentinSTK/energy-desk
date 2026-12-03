@@ -283,7 +283,8 @@ export function multiLineOption(t: ChartTokens, s: MultiLineInput): EChartsCoreO
     },
     grid: { left: 8, right: 16, top: 36, bottom: 8, containLabel: true },
     xAxis: { type: "time", ...categoryLikeAxis(t) },
-    yAxis: valueAxis(t, s.decimals),
+    // A stack is read from zero: a cut axis would distort the parts' shares.
+    yAxis: s.stacked ? { ...valueAxis(t, s.decimals), scale: false } : valueAxis(t, s.decimals),
     dataZoom: [{ type: "inside", throttle: 50 }],
     series: s.series.map((line, index) => ({
       name: line.name,

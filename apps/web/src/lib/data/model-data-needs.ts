@@ -40,6 +40,13 @@ export const MODEL_DATA_NEEDS: DataNeed[] = [
     whyNot: "Broker and exchange prices for these products are not public.",
   },
   {
+    model: "de_lu_da_price",
+    modelName: "Day-ahead power prices",
+    data: "A daily gas price for the same day (TTF day-ahead) and official EUA prices",
+    gain: "The clean spark spread, the margin of a gas plant (power price minus gas and carbon costs), the number a power desk watches to see which plants run. The only free TTF price is a futures contract, and this site never mixes spot and futures in one spread.",
+    whyNot: "Exchange spot gas and carbon prices are licensed (ICE Endex, EEX).",
+  },
+  {
     model: "fr_da_price",
     modelName: "Day-ahead power prices",
     data: "French nuclear availability by unit (planned and forced outages)",

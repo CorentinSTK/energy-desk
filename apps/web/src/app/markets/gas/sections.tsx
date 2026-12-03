@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { SupplyMixCard } from "./supply-mix";
 import { ChartCard } from "@/components/chart-card";
 import { MultiLineChart } from "@/components/charts/multi-line-chart";
 import { SeasonalChart } from "@/components/charts/seasonal-chart";
@@ -521,6 +522,7 @@ export async function FlowsTab({ ctx }: { ctx: PageContext }) {
 
   return (
     <div className="grid gap-4">
+      <SupplyMixCard ctx={ctx} />
       <ChartCard
         title="Where is pipeline gas entering the EU?"
         takeaway={takeaway ?? undefined}
