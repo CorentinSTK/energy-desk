@@ -45,6 +45,7 @@ export const FORECAST_MODELS: ForecastModelInfo[] = [
     method: [
       "Start from the latest filling level and add the change seen over the same 30 calendar days in the five previous years: the seasonal trajectory.",
       "Then correct for how fast storage has been filling or emptying over the last 14 days compared with the same 14 days in those years. The weight of that correction is learned from past dates by least squares, using only outcomes already known.",
+      "Two richer versions were tested on the same 2,853 targets (2019–2026) and rejected: gradient-boosted trees adding LNG send-out against normal, recent net withdrawals, the level against its five-year norm and recent French temperature (19 % worse), and a linear regression on the same inputs (1 % better, Diebold-Mariano p = 0.44, not significant). Without a weather forecast for the next 30 days, the recent pace already carries what is known.",
     ],
     baselines: {
       naive: "No change: the latest level stays where it is.",
@@ -128,15 +129,15 @@ export const FORECAST_MODELS: ForecastModelInfo[] = [
     decimals: 1,
     method: [
       "Forecasts are issued in the evening, when the noon auction has already priced tomorrow, so the target is the day after tomorrow and tomorrow's price is the latest known value. That price carries the cost level of gas and carbon.",
-      "Version 3 forecasts the change from tomorrow's price with gradient-boosted trees (scikit-learn's histogram gradient boosting, the LightGBM algorithm): trees cannot extrapolate price levels they have not seen, but day-to-day changes are bounded. Inputs: German wind and sunshine on the target day and tomorrow (Open-Meteo, six sites each), the gas price (TTF front month) and a carbon proxy, the other coupled zone's price for tomorrow, the shape of tomorrow's hourly prices (peak, trough, negative hours), the weekday, holidays and the season. Two years of history, recent days weighted more (half-life 90 days), refitted every Monday.",
-      "Version 3 replaced version 2 (a weighted linear regression) on 2 December 2026 after beating it on the same 1,419 targets of 2023–2026 by 14 % in mean absolute error (Diebold-Mariano p < 0.001).",
+      "Version 3 forecasts the change from tomorrow's price with gradient-boosted trees (scikit-learn's histogram gradient boosting, the LightGBM algorithm): trees cannot extrapolate price levels they have not seen, but day-to-day changes are bounded. Inputs: German wind and sunshine on the target day and tomorrow (Open-Meteo, six sites each), the gas price (TTF front month) and a carbon proxy, the other coupled zone's price for tomorrow, the shape of tomorrow's hourly prices (peak, trough, negative hours), the weekday, holidays and the season. Two years of history, recent days weighted more, refitted every Monday. Version 4 chooses the weighting (half-life 45, 90 or 180 days) and the tree size at each refit, by testing six settings on the latest three months known at that date: no setting is chosen by looking at the period it is scored on.",
+      "Version 4 replaced version 3 on 7 December 2026: on the weather forecasts as they were issued (952 targets, April 2024 – December 2026), choosing the settings at each refit made it 4.2 % more accurate (Diebold-Mariano p < 0.001). Version 3 itself was 11 % more accurate than version 2, a weighted linear regression (p < 0.001).",
     ],
     baselines: {
       naive: "Tomorrow's price, the latest known: no change.",
       seasonal: "The price on the same weekday one week before the target.",
     },
     limits: [
-      "Backtests use the observed weather of each target day, a perfect weather forecast; live forecasts use the Open-Meteo forecast, so live errors will be larger than backtest errors.",
+      "Backtests use the archived weather forecasts (Open-Meteo Previous Runs, from March 2024) as they were on each issue date, corrected for their recent bias as live forecasts are, so backtest and live are comparable. The auction itself clears on forecasts, which is why the forecast weather does as well as the observed weather.",
       "Wind and sunshine are proxies for wind and solar output, which are not forecast directly: the official day-ahead generation forecasts are published after the auction.",
       "Holidays are French public holidays for both zones; most German national holidays fall on the same days.",
       "The carbon input is an unofficial exchange-traded proxy, not the EUA settlement price; plant outages and interconnector limits are not modelled.",
@@ -157,15 +158,15 @@ export const FORECAST_MODELS: ForecastModelInfo[] = [
     decimals: 1,
     method: [
       "Forecasts are issued in the evening, when the noon auction has already priced tomorrow, so the target is the day after tomorrow and tomorrow's price is the latest known value. That price carries the cost level of gas and carbon.",
-      "Version 3 forecasts the change from tomorrow's price with gradient-boosted trees (scikit-learn's histogram gradient boosting, the LightGBM algorithm): trees cannot extrapolate price levels they have not seen, but day-to-day changes are bounded. Inputs: German wind and sunshine on the target day and tomorrow (Open-Meteo, six sites each), the gas price (TTF front month) and a carbon proxy, the other coupled zone's price for tomorrow, the shape of tomorrow's hourly prices (peak, trough, negative hours), the weekday, holidays and the season, and the cold (heating degree-days of the population-weighted temperature of eight French cities). Two years of history, recent days weighted more (half-life 90 days), refitted every Monday.",
-      "Version 3 replaced version 2 (a weighted linear regression) on 2 December 2026 after beating it on the same 1,419 targets of 2023–2026 by 4 % in mean absolute error (Diebold-Mariano p = 0.018).",
+      "Version 3 forecasts the change from tomorrow's price with gradient-boosted trees (scikit-learn's histogram gradient boosting, the LightGBM algorithm): trees cannot extrapolate price levels they have not seen, but day-to-day changes are bounded. Inputs: German wind and sunshine on the target day and tomorrow (Open-Meteo, six sites each), the gas price (TTF front month) and a carbon proxy, the other coupled zone's price for tomorrow, the shape of tomorrow's hourly prices (peak, trough, negative hours), the weekday, holidays and the season, and the cold (heating degree-days of the population-weighted temperature of eight French cities). Two years of history, recent days weighted more, refitted every Monday. Version 4 chooses the weighting (half-life 45, 90 or 180 days) and the tree size at each refit, by testing six settings on the latest three months known at that date: no setting is chosen by looking at the period it is scored on.",
+      "Version 4 replaced version 3 on 7 December 2026: on the weather forecasts as they were issued (952 targets, April 2024 – December 2026), choosing the settings at each refit made it 4.4 % more accurate (Diebold-Mariano p < 0.001). Version 3 had not beaten version 2, a weighted linear regression, in France (0.3 % apart, p = 0.45), although a first test on the observed weather had suggested 4 %.",
     ],
     baselines: {
       naive: "Tomorrow's price, the latest known: no change.",
       seasonal: "The price on the same weekday one week before the target.",
     },
     limits: [
-      "Backtests use the observed weather of each target day, a perfect weather forecast; live forecasts use the Open-Meteo forecast, so live errors will be larger than backtest errors.",
+      "Backtests use the archived weather forecasts (Open-Meteo Previous Runs, from March 2024) as they were on each issue date, corrected for their recent bias as live forecasts are, so backtest and live are comparable. The auction itself clears on forecasts, which is why the forecast weather does as well as the observed weather.",
       "Wind and sunshine are proxies for wind and solar output, which are not forecast directly: the official day-ahead generation forecasts are published after the auction.",
       "French prices depend heavily on nuclear availability, for which there is no free source: the edge over tomorrow's price is smaller than in Germany.",
       "The carbon input is an unofficial exchange-traded proxy, not the EUA settlement price; plant outages and interconnector limits are not modelled.",

@@ -12,8 +12,10 @@ zones: the national German ones mostly fall on the same days (Christmas, Easter,
 
 Same issue time, target and horizon as version 2 (ADR 0016): the evening after the noon auction has
 priced tomorrow, for the day after (horizon 2). Same baselines; version 2 stays as a benchmark.
-Weather of the target day is the one input from after the issue date, as in version 2: observed in
-backtests (a perfect weather forecast, for both versions), forecast live.
+Weather of tomorrow and the target day is the one input from after the issue date. Live, the
+Open-Meteo forecast; in backtests, the archived forecast as it was on the issue date (from March
+2024), or the observed weather (a perfect forecast). Both forecasts are corrected per lead for their
+recent bias against the observed index (`worker.forecast.price_weather`).
 """
 
 from collections.abc import Mapping
@@ -54,6 +56,15 @@ TREES: Mapping[str, float | int | str] = {
     "loss": "absolute_error",
     "random_state": 0,
 }
+#: Nested selection (ADR 0023): candidate (half-life in days, tree settings) pairs, tried at each
+#: refit on the last VALIDATION_DAYS of the training window and refitted on all of it.
+Candidate = tuple[int, Mapping[str, float | int | str]]
+CANDIDATES: tuple[Candidate, ...] = tuple(
+    (half_life, {**TREES, "learning_rate": rate, "max_leaf_nodes": leaves})
+    for half_life in (45, 90, 180)
+    for rate, leaves in ((0.03, 15), (0.05, 31))
+)
+VALIDATION_DAYS = 91
 FEATURE_NAMES = (
     "price_tomorrow",
     "price_today",
@@ -107,6 +118,36 @@ def latest_on_or_before(series: Series, day: date) -> float | None:
     return None if upto is None else upto[1]
 
 
+def recency(days: list[date], end: date, half_life: int) -> np.ndarray:
+    """Sample weights halving every `half_life` days back from `end`."""
+    return np.asarray([0.5 ** ((end - d).days / half_life) for d in days])
+
+
+def select_candidate(
+    rows: list[list[float]],
+    ys: list[float],
+    days: list[date],
+    end: date,
+    candidates: tuple[Candidate, ...],
+    validation_days: int = VALIDATION_DAYS,
+) -> int:
+    """Index of the candidate with the lowest mean absolute error on the last `validation_days`
+    of the training window, each fitted on the days before them only (ADR 0023). Uses no day
+    after `end`: the choice is made with what was known at the refit, not on the evaluation."""
+    cut = end - timedelta(days=validation_days)
+    fit = [i for i, d in enumerate(days) if d <= cut]
+    check = [i for i, d in enumerate(days) if d > cut]
+    if len(fit) < MIN_TRAINING_ROWS or not check:
+        return 0
+    x, y = np.asarray(rows), np.asarray(ys)
+    errors = []
+    for half_life, trees in candidates:
+        model = HistGradientBoostingRegressor(**trees)
+        model.fit(x[fit], y[fit], sample_weight=recency([days[i] for i in fit], cut, half_life))
+        errors.append(float(np.mean(np.abs(model.predict(x[check]) - y[check]))))
+    return int(np.argmin(errors))
+
+
 def anchor(issued: date) -> date:
     return issued - timedelta(days=issued.weekday())
 
@@ -122,6 +163,7 @@ class DayAheadPriceV3(Model):
         target_weather: WeatherForTargets,
         holidays: set[date],
         trees: Mapping[str, float | int | str] = TREES,
+        candidates: tuple[Candidate, ...] | None = None,
     ) -> None:
         self.zone = zone
         self.id = f"{zone.id}_da_price"
@@ -137,6 +179,8 @@ class DayAheadPriceV3(Model):
         self._holidays = holidays
         self._trees = dict(trees)
         self._fits: dict[date, HistGradientBoostingRegressor] = {}
+        self._candidates = candidates
+        self._chosen: dict[date, int] = {}
 
     def cutoffs(self, issued: date) -> dict[str, date]:
         # 22:30 UTC: the noon auction has priced tomorrow in both zones; gas and carbon have closed
@@ -213,7 +257,7 @@ class DayAheadPriceV3(Model):
             end = key - timedelta(days=WEATHER_LAG_DAYS)
             start = end - timedelta(days=TRAINING_DAYS)
             price = history[PRICE_CODES[self.zone.id]]
-            rows, ys, weights = [], [], []
+            rows, ys, days = [], [], []
             for day, y in zip(price.dates, price.values, strict=True):
                 if not start <= day <= end:
                     continue
@@ -224,11 +268,16 @@ class DayAheadPriceV3(Model):
                     continue
                 rows.append(row)
                 ys.append(y - row[0])
-                weights.append(0.5 ** ((end - day).days / HALF_LIFE_DAYS))
+                days.append(day)
             if len(ys) < MIN_TRAINING_ROWS:
                 return None
-            model = HistGradientBoostingRegressor(**self._trees)
-            model.fit(np.asarray(rows), np.asarray(ys), sample_weight=np.asarray(weights))
+            half_life, trees = HALF_LIFE_DAYS, self._trees
+            if self._candidates:
+                chosen = select_candidate(rows, ys, days, end, self._candidates)
+                self._chosen = {key: chosen}
+                half_life, trees = self._candidates[chosen][0], dict(self._candidates[chosen][1])
+            model = HistGradientBoostingRegressor(**trees)
+            model.fit(np.asarray(rows), np.asarray(ys), sample_weight=recency(days, end, half_life))
             self._fits = {key: model}
         return self._fits[key]
 
@@ -239,7 +288,7 @@ class DayAheadPriceV3(Model):
             return []
         target = issued + timedelta(days=HORIZON)
         tomorrow = issued + timedelta(days=1)
-        weather, label = self._target_weather([tomorrow, target])
+        weather, label = self._target_weather(issued, [tomorrow, target])
         row = self._row(history, target, weather.get(target), weather.get(tomorrow))
         if row is None:
             return []
@@ -263,6 +312,12 @@ class DayAheadPriceV3(Model):
         }
         inputs["weather"] = label
         inputs["refitted_on"] = anchor(issued).isoformat()
+        if self._candidates and anchor(issued) in self._chosen:
+            half_life, trees = self._candidates[self._chosen[anchor(issued)]]
+            inputs["selected"] = (
+                f"half-life {half_life} d, learning rate {trees['learning_rate']}, "
+                f"{trees['max_leaf_nodes']} leaves"
+            )
         return [
             Forecast(
                 issued=issued,
@@ -273,3 +328,27 @@ class DayAheadPriceV3(Model):
                 inputs=inputs,
             )
         ]
+
+
+class DayAheadPriceV4(DayAheadPriceV3):
+    """Version 4 (ADR 0023): version 3 with nested hyperparameter selection. At each weekly refit,
+    the six CANDIDATES (recency half-life 45, 90 or 180 days; two tree sizes) are fitted on the
+    training window minus its last VALIDATION_DAYS and scored there; the best is refitted on the
+    whole window. The choice uses only data known at the refit and is kept in the inputs."""
+
+    version = "4"
+
+    def __init__(
+        self,
+        zone: Zone,
+        target_weather: WeatherForTargets,
+        holidays: set[date],
+        candidates: tuple[Candidate, ...] = CANDIDATES,
+    ) -> None:
+        super().__init__(zone, target_weather, holidays, candidates=candidates)
+        self.description = (
+            f"{zone.name} day-ahead base price two days ahead from gradient-boosted trees on the "
+            "price change, with wind, sunshine, gas and carbon prices, the coupled zone's price "
+            "and tomorrow's hourly price shape; hyperparameters chosen at each refit on the latest "
+            "three months."
+        )

@@ -27,6 +27,7 @@ def test_mmbtu_per_mwh_matches_reference_value() -> None:
         (1000.0, "kb", "thousand m³", 158.987294928),
         (16526.0, "kb/d", "mb/d", 16.526),
         (1500.0, "GWh", "TWh", 1.5),
+        (2500.0, "Wh/m²", "MJ/m²", 9.0),  # a sunny day: 2.5 kWh/m²
     ],
 )
 def test_conversions(value: float, from_unit: str, to_unit: str, expected: float) -> None:

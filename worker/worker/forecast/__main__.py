@@ -19,12 +19,14 @@ import psycopg
 
 from worker.config import get_settings, require
 from worker.forecast import archived_weather, outlook, registry
+from worker.forecast import price_weather as price_weather_module
 from worker.forecast.backtest import backtest
 from worker.forecast.core import Forecast, Model, with_interval
 from worker.forecast.data import History
 from worker.forecast.evaluation import compare_forecasts, evaluate_benchmarks
 from worker.forecast.live_inputs import (
     city_locations,
+    corrected_price_weather,
     fetch_holidays,
     forecast_price_weather,
     forecast_temperature_as_of,
@@ -32,7 +34,7 @@ from worker.forecast.live_inputs import (
 )
 from worker.forecast.metrics import score
 from worker.forecast.models import da_price, fr_power
-from worker.forecast.models.da_price_v3 import DayAheadPriceV3, inputs_v3
+from worker.forecast.models.da_price_v3 import DayAheadPriceV3, DayAheadPriceV4, inputs_v3
 from worker.forecast.models.eu_storage import EuStorage30d
 from worker.forecast.models.fr_power import CITY_WEIGHTS, FrPowerDemand, observed_weather
 from worker.forecast.models.fr_power_v2 import FrPowerDemandV2, observed_temperatures
@@ -43,8 +45,8 @@ MODEL_CLASSES: dict[str, type[Model]] = {
     "eu_storage_30d": EuStorage30d,
     "fr_power_demand": FrPowerDemandV2,
     "us_crude_stocks": UsCrudeStocks,
-    "de_lu_da_price": DayAheadPriceV3,
-    "fr_da_price": DayAheadPriceV3,
+    "de_lu_da_price": DayAheadPriceV4,
+    "fr_da_price": DayAheadPriceV4,
 }
 
 #: Models that no longer issue live forecasts (their record and evaluations stay). US crude stocks:
@@ -55,8 +57,8 @@ RETIRED = {"us_crude_stocks"}
 #: replaces the current one, or to re-run an old one on the same inputs.
 OTHER_VERSIONS: dict[str, dict[str, type[Model]]] = {
     "fr_power_demand": {"1": FrPowerDemand, "2": FrPowerDemandV2},
-    "de_lu_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3},
-    "fr_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3},
+    "de_lu_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3, "4": DayAheadPriceV4},
+    "fr_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3, "4": DayAheadPriceV4},
 }
 
 #: Archived weather forecasts exist for all eight French cities from this date (ADR 0020).
@@ -88,7 +90,7 @@ def model_inputs(model_id: str, version: str | None = None) -> Sequence[str]:
     """Series a model reads, known before it is built (the price models have one per zone)."""
     if model_id.endswith("_da_price"):
         zone = da_price.ZONES[model_id.removesuffix("_da_price")]
-        if model_class(model_id, version) is DayAheadPriceV3:
+        if issubclass(model_class(model_id, version), DayAheadPriceV3):
             return inputs_v3(zone)
         return da_price.inputs_for(zone)
     return model_class(model_id, version).inputs
@@ -113,6 +115,24 @@ def targets_weather(as_of: archived_weather.TemperatureAsOf) -> fr_power.Weather
         return values, "archived weather forecast, bias-corrected (Open-Meteo Previous Runs)"
 
     return target_weather
+
+
+def archived_price_weather(
+    client: httpx.Client, history: History, french: bool
+) -> da_price.WeatherForTargets:
+    """Backtests: German wind and sunshine (and the French temperature) as forecast on the issue
+    date, bias-corrected per lead (worker.forecast.price_weather)."""
+    wind, solar = price_weather_module.fetch_price_weather_by_lead(
+        client, price_weather_module.ARCHIVED_PRICE_WEATHER_START, datetime.now(UTC).date()
+    )
+    temperature = archived_temperatures(client, history) if french else None
+    return price_weather_module.price_weather(
+        wind,
+        solar,
+        history,
+        temperature,
+        "archived weather forecast, bias-corrected (Open-Meteo Previous Runs)",
+    )
 
 
 def build_models(
@@ -146,25 +166,21 @@ def build_models(
                 else:
                     weather = observed_weather(history)
                 models.append(FrPowerDemand(fetch_holidays(client), weather))
-            elif model_id.endswith("_da_price") and (
-                model_class(model_id, version) is DayAheadPriceV3
-            ):
-                zone = da_price.ZONES[model_id.removesuffix("_da_price")]
-                price_weather = (
-                    forecast_price_weather(client, zone.french)
-                    if live
-                    else da_price.observed_weather(history, zone.french)
-                )
-                models.append(DayAheadPriceV3(zone, price_weather, fetch_holidays(client)))
             elif model_id.endswith("_da_price"):
                 zone = da_price.ZONES[model_id.removesuffix("_da_price")]
-                price_weather = (
-                    forecast_price_weather(client, zone.french)
-                    if live
-                    else da_price.observed_weather(history, zone.french)
-                )
-                holidays = fetch_holidays(client) if zone.french else None
-                models.append(da_price.DayAheadPrice(zone, price_weather, holidays))
+                if live:
+                    day = issued or scheduled_issue_date(datetime.now(UTC))
+                    price_weather = corrected_price_weather(client, history, day, zone.french)
+                elif archived:
+                    price_weather = archived_price_weather(client, history, zone.french)
+                else:
+                    price_weather = da_price.observed_weather(history, zone.french)
+                cls = model_class(model_id, version)
+                if cls is DayAheadPriceV3 or cls is DayAheadPriceV4:
+                    models.append(cls(zone, price_weather, fetch_holidays(client)))
+                else:
+                    holidays = fetch_holidays(client) if zone.french else None
+                    models.append(da_price.DayAheadPrice(zone, price_weather, holidays))
             else:
                 models.append(MODEL_CLASSES[model_id]())
     return models
@@ -235,7 +251,7 @@ def issue_outlook(conn: psycopg.Connection, history: History, dry_run: bool) -> 
     targets = [today + timedelta(days=k) for k in range(OUTLOOK_DAYS)]
     with make_client() as client:
         temperatures, _ = forecast_weather(client)(targets)
-        price_weather, _ = forecast_price_weather(client, False)(targets)
+        price_weather, _ = forecast_price_weather(client, False)(today, targets)
     rows = outlook.build_outlook(
         history,
         today,
@@ -377,7 +393,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--archived-weather",
         action="store_true",
-        help="version 1 demand backtest on archived weather forecasts instead of observed weather",
+        help="backtest the day-ahead price models or demand version 1 on archived weather forecasts"
+        " (as known on each issue date) instead of observed weather",
     )
     args = parser.parse_args(argv)
     if args.date and args.issue and not args.dry_run:

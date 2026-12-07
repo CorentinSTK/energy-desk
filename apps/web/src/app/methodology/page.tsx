@@ -12,6 +12,7 @@ import { attempt } from "@/lib/data/page-context";
 import { formatNumber } from "@/lib/format";
 import { summariseSources } from "@/lib/methodology/sources";
 import { ADR_URL } from "@/lib/site";
+import { REPO_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Methodology — Energy Desk",
@@ -212,7 +213,19 @@ export default function MethodologyPage() {
             </li>
             <li>
               <strong className="text-foreground">Latest move</strong>: the latest change divided by
-              the standard deviation of the changes over the year before it (a z-score).
+              the standard deviation of the changes over the year before it (a z-score). It is a
+              scale, not a probability: energy price and flow changes have fat tails, so across the
+              site&apos;s 444 daily and weekly series a move beyond 3 standard deviations happens on
+              about 2% of days, seven times the normal-distribution rate (0.27%), and beyond 2 on
+              about 6% (4.6%). A robust scale (median absolute deviation) or an exponentially
+              weighted one did not fix this, so the z-score is kept and never turned into odds (see{" "}
+              <a
+                className="text-primary underline underline-offset-2"
+                href={`${REPO_URL}/blob/main/docs/model-audit.md`}
+              >
+                the model audit
+              </a>
+              ).
             </li>
             <li>
               <strong className="text-foreground">5-year percentile</strong>: the share of the past
@@ -242,9 +255,9 @@ export default function MethodologyPage() {
             </li>
             <li>
               Backtests are walk-forward: each past forecast uses only the data published on its
-              issue date. They use today&apos;s revised data, and the French demand backtest uses
-              the observed weather, so backtest errors are optimistic; live and backtest results are
-              always shown separately.
+              issue date. They use today&apos;s revised data; weather-driven models read the weather
+              forecasts as they were issued (archived, from 2024), not the observed weather. Live
+              and backtest results are always shown separately.
             </li>
             <li>
               90% intervals are the 5th–95th percentiles of earlier errors at the same horizon (at

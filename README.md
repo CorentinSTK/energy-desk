@@ -27,8 +27,10 @@ a stored observation. Missing data is shown as missing, never estimated.
   - French demand (gradient boosting, backtested on the weather forecasts available at the time):
     24 % more accurate than RTE's own day-ahead forecast on the daily mean, 2024–2026 (p < 0.001;
     live record from December 2026).
-  - Day-ahead prices version 3 (gradient boosting on wind, sun, gas, carbon and the coupled zone):
-    14 % (DE-LU) and 4 % (FR) better than the previous version.
+  - Day-ahead prices version 4 (gradient boosting on wind, sun, gas, carbon and the coupled zone,
+    settings chosen inside the walk-forward), backtested on the weather forecasts available at the
+    time: more than 40 % better than tomorrow's price in Germany; each version's gain is tested (a
+    French gain that did not hold is stated on the page).
   - A US crude stocks model that never beat "no change" is kept on the site as a retired, documented
     failure.
 - **Today and Weather** (`/today`, `/outlook`): the morning sheet (next releases with the last value
@@ -85,7 +87,7 @@ a stored observation. Missing data is shown as missing, never estimated.
   pure tested transforms, and a walk-forward forecast engine.
 - **Database** (`db/migrations/`): numbered SQL migrations. The site can only read the `web` views.
 - **Monitoring:** server errors are logged as JSON lines, and a `health` workflow checks the pages,
-  data freshness, ingestion runs and the forecast registry every 6 hours.
+  data freshness, ingestion runs and the forecast registry every 12 hours.
 
 Design decisions are recorded as [ADRs](docs/adr/). The full specification is in
 [`BUILD_SPEC.md`](BUILD_SPEC.md), and progress is logged in [`docs/SESSION_LOG.md`](docs/SESSION_LOG.md).

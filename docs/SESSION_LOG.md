@@ -812,3 +812,23 @@ Still open:
   latest forecast with its weather effect. First issue stored by hand on 3 Dec 2026: German wind at
   about 71 % of normal for the week (the day-ahead price reached 558 €/MWh on 3 Dec), France colder
   than normal from 7 Dec.
+
+## 2026-12-07 — Milestone U: honest price backtests, version 4, model audit, cache
+
+- Day-ahead price backtests now read the weather forecasts as issued (Open-Meteo Previous Runs:
+  100 m wind from March 2024, radiation summed to MJ/m² through `units`), bias-corrected per lead
+  as live forecasts now are (`worker/forecast/price_weather.py`). On 950 targets (April 2024 –
+  December 2026): version 3 beats version 2 by 10.6 % in DE-LU (p < 0.001) but not in France
+  (p = 0.45; the earlier 4 % came from the observed weather). ADR 0021 revised.
+- Version 4 (ADR 0023): half-life and tree size chosen at each refit on the latest 91 known days;
+  +4.2 % (DE-LU) and +4.4 % (FR) against version 3 (p < 0.001). The selector prefers a 180-day
+  half-life. Live from 7 December 2026.
+- EU storage: gradient-boosted (−19 %) and linear (+1 %, p = 0.44) extensions rejected; version 1
+  kept (ADR 0024, `scripts/research_storage_v2.py`).
+- `docs/model-audit.md`: z-scores of moves are fat-tailed (3σ on 2 % of days, not 0.27 %; MAD and
+  EWMA scales do not fix it), so they are labelled as a scale; the freight −40 % threshold is
+  calibrated on known disruptions; the Lab shows the probabilistic Sharpe ratio.
+- Vercel warned at 75 % of the free Runtime Cache reads: in-memory cache in front of the remote
+  cache, per-card batching (products page 80 → 14 entries), health check every 12 hours (ADR 0025).
+- Not done: stored backtests of versions 2–4 on archived weather are written after the merge (a
+  version 4 backtest takes about an hour per zone); version 4's live record starts 7 December.

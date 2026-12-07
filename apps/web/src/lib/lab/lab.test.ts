@@ -160,3 +160,34 @@ describe("rules from the URL", () => {
     }
   });
 });
+
+describe("probabilistic Sharpe ratio", () => {
+  it("matches the normal CDF at known points", async () => {
+    const { normalCdf } = await import("./backtest");
+    expect(normalCdf(0)).toBeCloseTo(0.5, 7);
+    expect(normalCdf(1.959964)).toBeCloseTo(0.975, 6);
+    expect(normalCdf(-1)).toBeCloseTo(0.158655, 6);
+  });
+
+  it("is 50 % for a zero mean and rises with the length of a positive record", async () => {
+    const { probabilisticSharpe } = await import("./backtest");
+    const flat = Array.from({ length: 100 }, (_, i) => (i % 2 ? 1 : -1));
+    expect(probabilisticSharpe(flat)).toBeCloseTo(50, 6);
+    const edge = (n: number) => Array.from({ length: n }, (_, i) => (i % 2 ? 1.2 : -1));
+    const short = probabilisticSharpe(edge(40))!;
+    const long = probabilisticSharpe(edge(400))!;
+    expect(short).toBeGreaterThan(50);
+    expect(long).toBeGreaterThan(short);
+  });
+
+  it("is below the normal approximation when losses are rare and large (negative skew)", async () => {
+    const { normalCdf, probabilisticSharpe } = await import("./backtest");
+    const crashy = Array.from({ length: 200 }, (_, i) => (i % 20 === 0 ? -8.9 : 0.6));
+    const n = crashy.length;
+    const mean = crashy.reduce((a, b) => a + b, 0) / n;
+    const sd = Math.sqrt(crashy.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1));
+    const normalApprox = normalCdf((mean / sd) * Math.sqrt(n - 1)) * 100;
+    expect(probabilisticSharpe(crashy)!).toBeLessThan(normalApprox);
+    expect(probabilisticSharpe(Array(10).fill(1))).toBeNull();
+  });
+});
