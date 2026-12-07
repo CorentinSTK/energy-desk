@@ -31,6 +31,11 @@ export interface Stats {
   avgLoss: number | null;
   /** Annualised: mean daily P&L ÷ its standard deviation × √(observations per year). */
   sharpe: number | null;
+  /**
+   * Probabilistic Sharpe ratio (%): the probability that the true Sharpe ratio is above zero,
+   * given the sample length, skewness and kurtosis of the P&L (Bailey & López de Prado, 2012).
+   */
+  psr: number | null;
   maxDrawdown: number;
   /** Share of observations in a position (%). */
   exposure: number;
@@ -194,9 +199,43 @@ export function stats(
     avgWin: average(wins.map((t) => t.pnl)),
     avgLoss: average(losses.map((t) => t.pnl)),
     sharpe: sd > 0 ? (mean / sd) * Math.sqrt(perYear) : null,
+    psr: probabilisticSharpe(pnl),
     maxDrawdown,
     exposure: span ? (position.slice(from, to).filter((p) => p !== 0).length / span) * 100 : 0,
     tradesPerYear: years > 0 ? own.length / years : 0,
     years,
   };
+}
+
+/** Standard normal cumulative distribution (Abramowitz & Stegun 26.2.17, error below 7.5e-8). */
+export function normalCdf(x: number): number {
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const poly =
+    t *
+    (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  const tail = (Math.exp((-x * x) / 2) / Math.sqrt(2 * Math.PI)) * poly;
+  return x >= 0 ? 1 - tail : tail;
+}
+
+/**
+ * Probability (%) that the true per-observation Sharpe ratio is above zero (Bailey & López de
+ * Prado, "The Sharpe Ratio Efficient Frontier", 2012):
+ * PSR = Φ( SR √(n − 1) / √(1 − γ₃ SR + (γ₄ − 1) / 4 · SR²) ),
+ * with SR the non-annualised Sharpe ratio, γ₃ the skewness and γ₄ the (non-excess) kurtosis of the
+ * P&L. Fat tails and negative skew widen the uncertainty, so a high Sharpe on a short or lumpy
+ * record scores lower than a normal approximation would. Null below 30 observations.
+ */
+export function probabilisticSharpe(pnl: number[]): number | null {
+  const n = pnl.length;
+  if (n < 30) return null;
+  const mean = pnl.reduce((a, b) => a + b, 0) / n;
+  const m2 = pnl.reduce((a, x) => a + (x - mean) ** 2, 0) / n;
+  if (m2 <= 0) return null;
+  const sd = Math.sqrt(m2);
+  const skew = pnl.reduce((a, x) => a + ((x - mean) / sd) ** 3, 0) / n;
+  const kurt = pnl.reduce((a, x) => a + ((x - mean) / sd) ** 4, 0) / n;
+  const sr = mean / Math.sqrt((m2 * n) / (n - 1));
+  const variance = 1 - skew * sr + ((kurt - 1) / 4) * sr * sr;
+  if (variance <= 0) return null;
+  return normalCdf((sr * Math.sqrt(n - 1)) / Math.sqrt(variance)) * 100;
 }

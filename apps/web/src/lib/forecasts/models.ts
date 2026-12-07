@@ -45,6 +45,7 @@ export const FORECAST_MODELS: ForecastModelInfo[] = [
     method: [
       "Start from the latest filling level and add the change seen over the same 30 calendar days in the five previous years: the seasonal trajectory.",
       "Then correct for how fast storage has been filling or emptying over the last 14 days compared with the same 14 days in those years. The weight of that correction is learned from past dates by least squares, using only outcomes already known.",
+      "Two richer versions were tested on the same 2,853 targets (2019–2026) and rejected: gradient-boosted trees adding LNG send-out against normal, recent net withdrawals, the level against its five-year norm and recent French temperature (19 % worse), and a linear regression on the same inputs (1 % better, Diebold-Mariano p = 0.44, not significant). Without a weather forecast for the next 30 days, the recent pace already carries what is known.",
     ],
     baselines: {
       naive: "No change: the latest level stays where it is.",

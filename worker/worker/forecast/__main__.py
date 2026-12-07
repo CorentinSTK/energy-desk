@@ -34,7 +34,7 @@ from worker.forecast.live_inputs import (
 )
 from worker.forecast.metrics import score
 from worker.forecast.models import da_price, fr_power
-from worker.forecast.models.da_price_v3 import DayAheadPriceV3, inputs_v3
+from worker.forecast.models.da_price_v3 import DayAheadPriceV3, DayAheadPriceV4, inputs_v3
 from worker.forecast.models.eu_storage import EuStorage30d
 from worker.forecast.models.fr_power import CITY_WEIGHTS, FrPowerDemand, observed_weather
 from worker.forecast.models.fr_power_v2 import FrPowerDemandV2, observed_temperatures
@@ -45,8 +45,8 @@ MODEL_CLASSES: dict[str, type[Model]] = {
     "eu_storage_30d": EuStorage30d,
     "fr_power_demand": FrPowerDemandV2,
     "us_crude_stocks": UsCrudeStocks,
-    "de_lu_da_price": DayAheadPriceV3,
-    "fr_da_price": DayAheadPriceV3,
+    "de_lu_da_price": DayAheadPriceV4,
+    "fr_da_price": DayAheadPriceV4,
 }
 
 #: Models that no longer issue live forecasts (their record and evaluations stay). US crude stocks:
@@ -57,8 +57,8 @@ RETIRED = {"us_crude_stocks"}
 #: replaces the current one, or to re-run an old one on the same inputs.
 OTHER_VERSIONS: dict[str, dict[str, type[Model]]] = {
     "fr_power_demand": {"1": FrPowerDemand, "2": FrPowerDemandV2},
-    "de_lu_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3},
-    "fr_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3},
+    "de_lu_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3, "4": DayAheadPriceV4},
+    "fr_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3, "4": DayAheadPriceV4},
 }
 
 #: Archived weather forecasts exist for all eight French cities from this date (ADR 0020).
@@ -90,7 +90,7 @@ def model_inputs(model_id: str, version: str | None = None) -> Sequence[str]:
     """Series a model reads, known before it is built (the price models have one per zone)."""
     if model_id.endswith("_da_price"):
         zone = da_price.ZONES[model_id.removesuffix("_da_price")]
-        if model_class(model_id, version) is DayAheadPriceV3:
+        if issubclass(model_class(model_id, version), DayAheadPriceV3):
             return inputs_v3(zone)
         return da_price.inputs_for(zone)
     return model_class(model_id, version).inputs
@@ -175,8 +175,9 @@ def build_models(
                     price_weather = archived_price_weather(client, history, zone.french)
                 else:
                     price_weather = da_price.observed_weather(history, zone.french)
-                if model_class(model_id, version) is DayAheadPriceV3:
-                    models.append(DayAheadPriceV3(zone, price_weather, fetch_holidays(client)))
+                cls = model_class(model_id, version)
+                if cls is DayAheadPriceV3 or cls is DayAheadPriceV4:
+                    models.append(cls(zone, price_weather, fetch_holidays(client)))
                 else:
                     holidays = fetch_holidays(client) if zone.french else None
                     models.append(da_price.DayAheadPrice(zone, price_weather, holidays))

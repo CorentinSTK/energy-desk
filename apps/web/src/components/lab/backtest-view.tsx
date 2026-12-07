@@ -254,7 +254,7 @@ function StatsTable({
   return (
     <div className="space-y-3 rounded-lg border p-3">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full min-w-[800px] text-sm">
           <thead className="text-left text-xs text-muted-foreground">
             <tr>
               <th className="py-1 pr-3 font-medium">Period</th>
@@ -263,6 +263,9 @@ function StatsTable({
               <th className="py-1 pr-3 text-right font-medium">Hit rate</th>
               <th className="py-1 pr-3 text-right font-medium">Avg win / loss</th>
               <th className="py-1 pr-3 text-right font-medium">Sharpe</th>
+              <th className="py-1 pr-3 text-right font-medium" title="Probabilistic Sharpe ratio">
+                P(Sharpe &gt; 0)
+              </th>
               <th className="py-1 pr-3 text-right font-medium">Max drawdown</th>
               <th className="py-1 pr-3 text-right font-medium">In position</th>
               <th className="py-1 text-right font-medium">Trades / year</th>
@@ -294,6 +297,9 @@ function StatsTable({
                   {formatNumber(s.sharpe, 2)}
                   {s.trades < MIN_TRADES_FOR_SHARPE ? "*" : ""}
                 </td>
+                <td className="py-1 pr-3 text-right">
+                  {s.psr === null ? "—" : `${formatNumber(s.psr, 0)}%`}
+                </td>
                 <td className="py-1 pr-3 text-right">{formatNumber(s.maxDrawdown, decimals)}</td>
                 <td className="py-1 pr-3 text-right">{formatNumber(s.exposure, 0)}%</td>
                 <td className="py-1 text-right">{formatNumber(s.tradesPerYear, 1)}</td>
@@ -305,6 +311,10 @@ function StatsTable({
       <p className="text-xs text-muted-foreground">
         * Fewer than {MIN_TRADES_FOR_SHARPE} trades: the Sharpe ratio is not meaningful. Sharpe is
         computed on daily P&L in {unit}, annualised with the series&apos; observations per year.
+        P(Sharpe &gt; 0) is the probabilistic Sharpe ratio (Bailey and López de Prado, 2012): the
+        probability that the true Sharpe ratio is positive given the record&apos;s length, skewness
+        and fat tails. It assumes one rule tried; every variant tried on the same data lowers it, so
+        judge it on the control period.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[480px] text-sm">

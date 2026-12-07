@@ -95,8 +95,9 @@ export default function AboutPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <span className="text-foreground">The new models have no live record yet.</span> French
-            demand version 2 and day-ahead prices version 3 went live on 2 December 2026. Their
-            results so far are backtests; the live verdict needs about 30 scored forecasts.
+            demand version 2 went live on 2 December 2026 and day-ahead prices version 4 on 7
+            December 2026. Their results so far are backtests; the live verdict needs about 30
+            scored forecasts.
           </li>
           <li>
             <span className="text-foreground">The comparison with RTE is on the daily mean.</span>{" "}

@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 
+import numpy as np
 import pytest
 
 from tests.forecast.test_da_price import synthetic_history
@@ -63,3 +64,49 @@ def test_forecasts_the_day_after_tomorrow_and_learns_wind() -> None:
     assert abs(f.point - truth) < abs(naive - truth) or abs(f.point - truth) < 5
     assert f.inputs["price_tomorrow"] == pytest.approx(naive, abs=0.01)
     assert len(FEATURE_NAMES) == 23
+
+
+def test_nested_selection_picks_the_candidate_that_validates_best() -> None:
+    from worker.forecast.models.da_price_v3 import select_candidate
+
+    rng = np.random.default_rng(0)
+    end = date(2024, 12, 31)
+    days_ = [end - timedelta(days=k) for k in range(600)][::-1]
+    x = rng.normal(size=(600, 1))
+    y = 3 * x[:, 0] + rng.normal(scale=0.1, size=600)
+    stump = {"max_iter": 1, "learning_rate": 0.01, "max_depth": 1, "random_state": 0}
+    good = {"max_iter": 100, "learning_rate": 0.1, "random_state": 0}
+    rows = x.tolist()
+    assert select_candidate(rows, list(y), days_, end, ((90, stump), (90, good))) == 1
+    assert select_candidate(rows, list(y), days_, end, ((90, good), (90, stump))) == 0
+
+
+def test_nested_selection_never_reads_after_the_refit_day() -> None:
+    from worker.forecast.models.da_price_v3 import select_candidate
+
+    end = date(2024, 12, 31)
+    days_ = [end - timedelta(days=k) for k in range(600)][::-1]
+    rows = [[float(i % 7)] for i in range(600)]
+    ys = [float(i % 7) for i in range(600)]
+    cands = (
+        (90, {"max_iter": 1, "learning_rate": 0.01, "max_depth": 1, "random_state": 0}),
+        (90, {"max_iter": 50, "learning_rate": 0.1, "random_state": 0}),
+    )
+    # Rows after `end` (none here) cannot matter; with the validation window empty, the first wins.
+    assert select_candidate(rows, ys, days_, end, cands) == 1
+    assert select_candidate(rows, ys, days_, end - timedelta(days=700), cands) == 0
+
+
+def test_version_4_selects_at_refit_and_records_the_choice() -> None:
+    from worker.forecast.models.da_price_v3 import DayAheadPriceV4
+
+    history = v3_history()
+    small = (
+        (90, {"max_iter": 20, "learning_rate": 0.1, "max_leaf_nodes": 7, "random_state": 0}),
+        (180, {"max_iter": 20, "learning_rate": 0.1, "max_leaf_nodes": 15, "random_state": 0}),
+    )
+    model = DayAheadPriceV4(ZONE, observed_weather(history, french=False), set(), small)
+    issued = date(2022, 11, 16)
+    [f] = model.forecast(history.as_of(model.cutoffs(issued)), issued)
+    assert model.version == "4"
+    assert str(f.inputs["selected"]).startswith(("half-life 90 d", "half-life 180 d"))
