@@ -5,7 +5,7 @@ import { latest, percentileRank } from "@/lib/analytics";
 import type { Commodity } from "@/lib/commodities";
 import { chartInfo } from "@/lib/data/chart-info";
 import { attempt, daysAgo, type PageContext, seriesOf } from "@/lib/data/page-context";
-import { getPoints } from "@/lib/data/series";
+import { getPointsMany } from "@/lib/data/series";
 import { netPosition, percentOf } from "@/lib/oil";
 import { positioningTakeaway } from "@/lib/takeaways";
 
@@ -50,13 +50,13 @@ const METHOD = (contract: string) => (
 export async function CotPanel({ ctx, market }: { ctx: PageContext; market: CotMarket }) {
   const from = daysAgo(ctx.now, YEARS * 365);
   const code = (field: string) => `cftc.${market.key}.${field}`;
-  const [openInterest, ...legs] = await Promise.all([
-    attempt(code("open_interest"), getPoints(code("open_interest"), from)),
-    ...CATEGORIES.flatMap((c) => [
-      attempt(code(`${c.id}_long`), getPoints(code(`${c.id}_long`), from)),
-      attempt(code(`${c.id}_short`), getPoints(code(`${c.id}_short`), from)),
-    ]),
-  ]);
+  const codes = [
+    code("open_interest"),
+    ...CATEGORIES.flatMap((c) => [code(`${c.id}_long`), code(`${c.id}_short`)]),
+  ];
+  // One query and one cache entry for the whole panel.
+  const many = await attempt(`${market.key} positioning`, getPointsMany(codes, from));
+  const [openInterest, ...legs] = codes.map((c) => (many ? (many.get(c) ?? []) : null));
   const failed = openInterest === null || legs.some((l) => l === null);
   const nets = CATEGORIES.map((c, i) => {
     const long = legs[2 * i];

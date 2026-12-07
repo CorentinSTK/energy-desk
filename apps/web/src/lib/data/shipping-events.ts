@@ -21,6 +21,14 @@ export interface ShippingEvent {
 }
 
 export async function getShippingEvents(): Promise<ShippingEvent[]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getShippingEventsRemote();
+}
+
+async function getShippingEventsRemote(): Promise<ShippingEvent[]> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(

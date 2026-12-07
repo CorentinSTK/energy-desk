@@ -18,7 +18,7 @@ import {
 import { chartInfo } from "@/lib/data/chart-info";
 import { DECLARED_GAPS } from "@/lib/data/declared-gaps";
 import { attempt, daysAgo, type PageContext, seriesOf } from "@/lib/data/page-context";
-import { getPoints, getSeasonalWeekly } from "@/lib/data/series";
+import { getPoints, getPointsMany, getSeasonalWeekly } from "@/lib/data/series";
 import { displayUnit } from "@/lib/display-units";
 import { formatChange, formatNumber, formatPercentile } from "@/lib/format";
 import { type PumpPrice, pumpPrice } from "@/lib/oil";
@@ -211,12 +211,18 @@ export function MainCrackChart({ ctx }: { ctx: PageContext }) {
 async function PumpPrices({ ctx, fuel }: { ctx: PageContext; fuel: Fuel }) {
   const from = daysAgo(ctx.now, 45);
   const code = (area: string, kind: string) => `ec_wob.${area}.${fuel.product}.${kind}`;
+  // One query and one cache entry for every area's two series.
+  const many = await attempt(
+    `${fuel.product} pump prices`,
+    getPointsMany(
+      BULLETIN_AREAS.flatMap((area) => [code(area, "with_tax"), code(area, "wo_tax")]),
+      from,
+    ),
+  );
   const loaded = await Promise.all(
     BULLETIN_AREAS.map(async (area) => {
-      const [withTax, beforeTax] = await Promise.all([
-        attempt(code(area, "with_tax"), getPoints(code(area, "with_tax"), from)),
-        attempt(code(area, "wo_tax"), getPoints(code(area, "wo_tax"), from)),
-      ]);
+      const pick = (kind: string) => (many ? (many.get(code(area, kind)) ?? []) : null);
+      const [withTax, beforeTax] = [pick("with_tax"), pick("wo_tax")];
       const name = ctx.series.get(code(area, "with_tax"))?.region ?? area.toUpperCase();
       return {
         area,

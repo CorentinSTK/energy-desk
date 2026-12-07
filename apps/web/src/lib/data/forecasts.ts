@@ -45,6 +45,14 @@ export interface ForecastRow {
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
 export async function getScores(modelId: string): Promise<ForecastScore[]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getScoresRemote(modelId);
+}
+
+async function getScoresRemote(modelId: string): Promise<ForecastScore[]> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(
@@ -83,6 +91,19 @@ export async function getForecasts(
   horizon: number,
   fromIso: string,
 ): Promise<ForecastRow[]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getForecastsRemote(modelId, kind, horizon, fromIso);
+}
+
+async function getForecastsRemote(
+  modelId: string,
+  kind: ForecastKind,
+  horizon: number,
+  fromIso: string,
+): Promise<ForecastRow[]> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(
@@ -109,6 +130,14 @@ export async function getForecasts(
 
 /** The latest live forecasts of a model (every horizon of the last issue date). */
 export async function getLatestLive(modelId: string): Promise<ForecastRow[]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getLatestLiveRemote(modelId);
+}
+
+async function getLatestLiveRemote(modelId: string): Promise<ForecastRow[]> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(
@@ -177,6 +206,14 @@ export interface IntervalQuality {
 }
 
 export async function getEvaluations(modelId: string): Promise<ForecastEvaluation[]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getEvaluationsRemote(modelId);
+}
+
+async function getEvaluationsRemote(modelId: string): Promise<ForecastEvaluation[]> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(
@@ -203,6 +240,14 @@ export async function getEvaluations(modelId: string): Promise<ForecastEvaluatio
 }
 
 export async function getIntervalQuality(modelId: string): Promise<IntervalQuality[]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getIntervalQualityRemote(modelId);
+}
+
+async function getIntervalQualityRemote(modelId: string): Promise<IntervalQuality[]> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(
@@ -238,6 +283,14 @@ export interface ScoredForecast {
 }
 
 export async function getLatestScoredLive(): Promise<ScoredForecast[]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getLatestScoredLiveRemote();
+}
+
+async function getLatestScoredLiveRemote(): Promise<ScoredForecast[]> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(

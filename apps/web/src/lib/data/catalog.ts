@@ -46,6 +46,14 @@ export interface IngestRun {
 // Data changes a few times a day: cache for an hour (Next.js `hours` profile).
 
 export async function getSeriesCatalog(): Promise<CatalogSeries[]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getSeriesCatalogRemote();
+}
+
+async function getSeriesCatalogRemote(): Promise<CatalogSeries[]> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(
@@ -86,6 +94,14 @@ export async function getSeriesCatalog(): Promise<CatalogSeries[]> {
 }
 
 export async function getRecentRuns(limit = 50): Promise<IngestRun[]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getRecentRunsRemote(limit);
+}
+
+async function getRecentRunsRemote(limit = 50): Promise<IngestRun[]> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(

@@ -20,6 +20,14 @@ export interface SeasonalRow {
 
 /** Observations of one series since `fromIso` (inclusive), from web.observations. */
 export async function getPoints(code: string, fromIso: string): Promise<Points> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getPointsRemote(code, fromIso);
+}
+
+async function getPointsRemote(code: string, fromIso: string): Promise<Points> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(
@@ -39,6 +47,14 @@ export async function getPointsMany(
   codes: string[],
   fromIso: string,
 ): Promise<Map<string, Points>> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getPointsManyRemote(codes, fromIso);
+}
+
+async function getPointsManyRemote(codes: string[], fromIso: string): Promise<Map<string, Points>> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(
@@ -70,6 +86,14 @@ function toSeasonalRows(rows: Record<string, unknown>[]): SeasonalRow[] {
 
 /** Five-year seasonal comparison for a daily series (web.seasonal_daily, migration 002). */
 export async function getSeasonal(code: string, year: number): Promise<SeasonalRow[]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getSeasonalRemote(code, year);
+}
+
+async function getSeasonalRemote(code: string, year: number): Promise<SeasonalRow[]> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(
@@ -88,6 +112,14 @@ export async function getSeasonal(code: string, year: number): Promise<SeasonalR
  * 005). `day` is the Monday of the week in 2001; `year` is an ISO year.
  */
 export async function getSeasonalWeekly(code: string, year: number): Promise<SeasonalRow[]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getSeasonalWeeklyRemote(code, year);
+}
+
+async function getSeasonalWeeklyRemote(code: string, year: number): Promise<SeasonalRow[]> {
   "use cache: remote";
   cacheLife("hours");
   const rows = await query(

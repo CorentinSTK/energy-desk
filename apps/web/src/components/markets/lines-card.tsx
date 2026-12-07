@@ -4,7 +4,7 @@ import { ChartCard } from "@/components/chart-card";
 import { MultiLineChart } from "@/components/charts/multi-line-chart";
 import { chartInfo } from "@/lib/data/chart-info";
 import { attempt, daysAgo, type PageContext, seriesOf } from "@/lib/data/page-context";
-import { getPoints, type Points } from "@/lib/data/series";
+import { getPointsMany, type Points } from "@/lib/data/series";
 import { displayUnit, rescale } from "@/lib/display-units";
 
 interface Line {
@@ -47,7 +47,15 @@ export async function LinesCard({
   takeaway,
 }: LinesCardProps) {
   const from = daysAgo(ctx.now, days);
-  const loaded = await Promise.all(lines.map((l) => attempt(l.code, getPoints(l.code, from))));
+  // One query and one cache entry for all lines of the card.
+  const many = await attempt(
+    title,
+    getPointsMany(
+      lines.map((l) => l.code),
+      from,
+    ),
+  );
+  const loaded = lines.map((l) => (many ? (many.get(l.code) ?? []) : null));
   const meta = seriesOf(ctx, ...lines.map((l) => l.code));
   const sourceUnit = meta[0]?.unit ?? "";
   const unit = displayUnit(sourceUnit).unit;

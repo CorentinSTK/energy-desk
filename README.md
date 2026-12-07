@@ -87,7 +87,7 @@ a stored observation. Missing data is shown as missing, never estimated.
   pure tested transforms, and a walk-forward forecast engine.
 - **Database** (`db/migrations/`): numbered SQL migrations. The site can only read the `web` views.
 - **Monitoring:** server errors are logged as JSON lines, and a `health` workflow checks the pages,
-  data freshness, ingestion runs and the forecast registry every 6 hours.
+  data freshness, ingestion runs and the forecast registry every 12 hours.
 
 Design decisions are recorded as [ADRs](docs/adr/). The full specification is in
 [`BUILD_SPEC.md`](BUILD_SPEC.md), and progress is logged in [`docs/SESSION_LOG.md`](docs/SESSION_LOG.md).

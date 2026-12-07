@@ -18,6 +18,18 @@ export async function getNegativeHours(
   fromIso: string,
   timeZone: string,
 ): Promise<MonthCount[][]> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getNegativeHoursRemote(codes, fromIso, timeZone);
+}
+
+async function getNegativeHoursRemote(
+  codes: string[],
+  fromIso: string,
+  timeZone: string,
+): Promise<MonthCount[][]> {
   "use cache: remote";
   cacheLife("hours");
   const loaded = await getPointsMany(codes, fromIso);
@@ -35,6 +47,20 @@ export interface HourlyProfiles {
 
 /** Hour-of-day price profiles for a recent window and the same window a year earlier. */
 export async function getHourlyProfiles(
+  code: string,
+  recentFrom: string,
+  lastYearFrom: string,
+  lastYearTo: string,
+  timeZone: string,
+): Promise<HourlyProfiles> {
+  // In-memory first (free, per server instance), then the shared remote cache:
+  // a remote read only on a local miss (Vercel bills remote reads).
+  "use cache";
+  cacheLife("hours");
+  return getHourlyProfilesRemote(code, recentFrom, lastYearFrom, lastYearTo, timeZone);
+}
+
+async function getHourlyProfilesRemote(
   code: string,
   recentFrom: string,
   lastYearFrom: string,
