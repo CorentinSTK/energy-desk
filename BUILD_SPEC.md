@@ -378,6 +378,9 @@ and carbon (proxy) prices, the coupled zone's price, tomorrow's hourly shape and
 and sunshine. Backtested on archived weather forecasts as issued (from April 2024, bias-corrected by
 lead, as live): +10.6 % against version 2 in DE-LU (Diebold-Mariano p < 0.001), no significant
 difference in FR (p = 0.45; kept, documented on the model page).
+Version 4 (ADR 0023, from 7 Dec 2026): version 3 with its half-life and tree size chosen at each
+refit on the latest 91 known days (six candidates); +4.2 % (DE-LU) and +4.4 % (FR) against version 3,
+p < 0.001. Model audit of every descriptive method: `docs/model-audit.md`.
 
 ---
 
