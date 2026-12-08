@@ -1,8 +1,9 @@
 """The forecast command line can resolve every registered model before reading the database."""
 
+import psycopg
 import pytest
 
-from worker.forecast.__main__ import MODEL_CLASSES, build_models, model_inputs
+from worker.forecast.__main__ import MODEL_CLASSES, build_models, model_inputs, with_retries
 from worker.forecast.data import History
 
 
@@ -88,3 +89,37 @@ class _NullConn:
 
     def __exit__(self, *args: object) -> None:
         return None
+
+
+def test_with_retries_retries_connection_errors_then_succeeds() -> None:
+    calls: list[int] = []
+    waits: list[float] = []
+
+    def flaky() -> None:
+        calls.append(1)
+        if len(calls) < 3:
+            raise psycopg.OperationalError("connection dropped")
+
+    with_retries(flaky, waits=(1.0, 2.0, 3.0), sleep=waits.append)
+    assert len(calls) == 3
+    assert waits == [1.0, 2.0]
+
+
+def test_with_retries_gives_up_after_the_last_attempt() -> None:
+    def broken() -> None:
+        raise psycopg.OperationalError("down")
+
+    with pytest.raises(psycopg.OperationalError):
+        with_retries(broken, waits=(0.0, 0.0), sleep=lambda _: None)
+
+
+def test_with_retries_does_not_retry_other_errors() -> None:
+    calls: list[int] = []
+
+    def wrong() -> None:
+        calls.append(1)
+        raise ValueError("bug")
+
+    with pytest.raises(ValueError):
+        with_retries(wrong, waits=(0.0,), sleep=lambda _: None)
+    assert len(calls) == 1
