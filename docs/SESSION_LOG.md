@@ -832,3 +832,16 @@ Still open:
   cache, per-card batching (products page 80 → 14 entries), health check every 12 hours (ADR 0025).
 - Not done: stored backtests of versions 2–4 on archived weather are written after the merge (a
   version 4 backtest takes about an hour per zone); version 4's live record starts 7 December.
+
+## 2026-12-08 — Stored day-ahead backtests, first live v4
+
+- Re-stored the day-ahead price backtests of versions 2, 3 and 4 on archived weather forecasts
+  (15 April 2024 – 8 December 2026) after network drops interrupted the first attempt; re-ran the
+  evaluation. Final figures (ADR 0023): v4 vs v3 +4.1 % (DE-LU) and +4.3 % (FR), p < 0.001; v4 vs
+  v2 +13.4 % and +4.3 %; v3 vs v2 +7.3 % (p = 0.011) and −0.2 % (p = 0.53). Model page texts and
+  BUILD_SPEC aligned with the stored figures (the earlier research runs stopped on 1 December).
+- First live v4 forecasts issued on 8 December (target 9 December). The scheduled run started about
+  nine hours late (GitHub queue); still before the auction. The French one has no interval: it was
+  issued before its backtest errors were stored, and forecasts are never revised.
+- Limitations: GitHub scheduled runs can be delayed or skipped; a run after the auction results
+  issues nothing for that target (no leak, but a gap).

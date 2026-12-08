@@ -72,6 +72,8 @@ Same targets for all four runs (n = 950, 17 April 2024 – 1 December 2026), MAE
   forecast is what the market priced, so it is the better input. Version 2, a linear model on the
   target's weather only, loses 1–4 % with the forecast.
 - Stored backtests of both versions were replaced by the archived-weather runs (from 15 April 2024).
+- The final stored figures (to 8 December 2026, including a volatile week) are in ADR 0023:
+  version 3 against version 2 is +7.3 % in DE-LU (p = 0.011) and −0.2 % in FR (p = 0.53).
 
 ## Consequences
 
