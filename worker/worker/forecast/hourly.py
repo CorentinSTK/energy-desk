@@ -447,6 +447,16 @@ def live_weather(client: httpx.Client, issued: date) -> HourlyWeather:
     return weather
 
 
+def combined_weather(archived: HourlyWeather, live: HourlyWeather, issued: date) -> HourlyWeather:
+    """Live issue: refits learn on the archived forecasts of past days, as in backtests; only the
+    day being issued reads the current forecast."""
+
+    def weather(day: date, target: date) -> tuple[list[float], list[float]] | None:
+        return live(day, target) if day == issued else archived(day, target)
+
+    return weather
+
+
 # Database ----------------------------------------------------------------------------------------
 
 
@@ -610,7 +620,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             weather = archived_weather(client, WEATHER_START, today.date())
         else:
             issued = scheduled_issue_date(today)
-            weather = live_weather(client, issued)
+            client.timeout = TIMEOUT
+            weather = combined_weather(
+                archived_weather(client, WEATHER_START, issued),
+                live_weather(client, issued),
+                issued,
+            )
     model = HourlyPrice(prices, levels, weather, holidays)
     if args.backtest:
         forecasts = backtest(model, prices, args.since, today.date())

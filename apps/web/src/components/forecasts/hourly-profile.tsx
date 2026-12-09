@@ -68,8 +68,14 @@ export function HourlyProfile({ rows, evaluations, intervals, unit, height }: Ho
       }
       info={info}
       status={status}
-      height={height}
+      height={sorted.length > 0 ? height : 0}
     >
+      {sorted.length === 0 && (
+        <p className="text-sm text-text-secondary">
+          No live hourly forecast yet: they are issued each evening with the daily forecast. The
+          record below is the walk-forward backtest.
+        </p>
+      )}
       {sorted.length > 0 && (
         <MultiLineChart
           series={[

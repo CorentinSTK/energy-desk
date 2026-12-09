@@ -152,3 +152,16 @@ def test_clock_change_days_are_neither_used_nor_forecast(monkeypatch: pytest.Mon
     monkeypatch.setattr(hourly, "MIN_TRAINING_DAYS", 1)
     model = HourlyPrice({}, {}, lambda issued, target: None, set())
     assert model.forecast(date(2026, 3, 27)) == []
+
+
+def test_live_issue_trains_on_archived_weather_and_forecasts_with_the_live_one() -> None:
+    issued = date(2026, 12, 7)
+    archived = {date(2026, 12, 1): ([1.0] * HOURS, [2.0] * HOURS)}
+    live = {date(2026, 12, 9): ([3.0] * HOURS, [4.0] * HOURS)}
+    weather = hourly.combined_weather(
+        lambda day, target: archived.get(target),
+        lambda day, target: live.get(target) if day == issued else None,
+        issued,
+    )
+    assert weather(date(2026, 11, 29), date(2026, 12, 1)) == archived[date(2026, 12, 1)]
+    assert weather(issued, date(2026, 12, 9)) == live[date(2026, 12, 9)]
