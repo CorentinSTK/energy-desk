@@ -38,10 +38,12 @@ a stored observation. Missing data is shown as missing, never estimated.
 - **Today and Weather** (`/today`, `/outlook`): the morning sheet (next releases with the last value
   against its norm, a screener of unusual series, the latest forecasts against outcomes) and the next
   ten days of French temperature, German wind and German sunshine against their five-year normal,
-  with what the cold means for French demand.
+  with the ECMWF ensemble's range (51 runs) and what the cold means for French demand.
 - **Research** (`/research`): dated trade ideas and notes, with what happened since. For example, a
-  diesel crack trade idea (wait for a washout before buying the 2027 crack) and a priced diesel cap
-  for TotalEnergies (Merton jump-diffusion on the French pump price, Monte Carlo P&L).
+  diesel crack trade idea (wait for a washout before buying the 2027 crack), a priced diesel cap
+  for TotalEnergies (Merton jump-diffusion on the French pump price, Monte Carlo P&L), and a study of
+  whether machine learning forecasts Brent volatility better than HAR, GARCH and EWMA (it does not,
+  walk-forward 2010–2026).
 - **Lab:** a rule backtester (the rule lives in the URL, trades execute the day after the signal, and
   the history is split into tuning and control periods), with a data-mining warning.
 - **Data catalogue** (`/data`): every series with its source, unit, licence, coverage, gaps and
@@ -49,13 +51,13 @@ a stored observation. Missing data is shown as missing, never estimated.
 - **[Methodology](https://energy-desk-two.vercel.app/methodology):** how each number is computed, and
   the licence of each source.
 
-| Gas (light theme)                                                                                       | Forecast registry                                                                              |
-| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| ![Gas page: EU storage against the 2021–2025 range](docs/screenshots/gas-light.png)                     | ![Forecast page: French demand, forecast against outcome](docs/screenshots/forecasts-dark.png) |
-| **Power**                                                                                               | **Research: a trade idea**                                                                     |
-| ![Power page](docs/screenshots/power-dark.png)                                                          | ![Research note: diesel cracks trade idea](docs/screenshots/research-dark.png)                 |
-| **Freight & shipping**                                                                                  | **Home (light theme)**                                                                         |
-| ![Freight page: tanker transits through the oil and LNG chokepoints](docs/screenshots/freight-dark.png) | ![Home in the light theme](docs/screenshots/home-light.png)                                    |
+| Gas (light theme)                                                                                       | Forecast registry                                                                                     |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| ![Gas page: EU storage against the 2021–2025 range](docs/screenshots/gas-light.png)                     | ![Forecast page: German day-ahead price with its hourly profile](docs/screenshots/forecasts-dark.png) |
+| **Power**                                                                                               | **Research: a trade idea**                                                                            |
+| ![Power page](docs/screenshots/power-dark.png)                                                          | ![Research note: diesel cracks trade idea](docs/screenshots/research-dark.png)                        |
+| **Freight & shipping**                                                                                  | **Home (light theme)**                                                                                |
+| ![Freight page: tanker transits through the oil and LNG chokepoints](docs/screenshots/freight-dark.png) | ![Home in the light theme](docs/screenshots/home-light.png)                                           |
 
 ## Data principles
 
@@ -127,8 +129,10 @@ about 1 s.
 
 - European positioning (ICE COT) and exchange settlements are not shown, for licensing reasons.
 - Live forecast scores need weeks (daily models) to months (weekly) before a verdict.
-- On Vercel, Next.js's `use cache` rarely hits, so most queries reach the database on each visit.
-  They are fast (tens of ms), so this costs little, but the cause is not understood.
+- Futures curves (ICE, EEX) are licensed: forward-market analysis is limited to the few free or
+  unofficial series the site labels as such.
+- Pages are rebuilt at most hourly from cached data ([ADR 0030](docs/adr/0030-no-billed-cache-static-pages.md)),
+  so a new observation can take up to an hour to appear.
 
 ## Credits
 

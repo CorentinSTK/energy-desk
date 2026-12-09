@@ -18,7 +18,7 @@ const PAGES = [
   { name: "home", path: "/" },
   { name: "gas", path: "/markets/gas" },
   { name: "power", path: "/markets/power" },
-  { name: "forecasts", path: "/forecasts/fr_power_demand" },
+  { name: "forecasts", path: "/forecasts/de_lu_da_price" },
   { name: "research", path: "/research/diesel-cracks-2027" },
   { name: "freight", path: "/markets/freight" },
 ];
