@@ -97,11 +97,21 @@ def hour_ts(day: date, hour: int) -> datetime:
     return datetime.combine(day, time(hour), tzinfo=BERLIN).astimezone(UTC)
 
 
+def is_24_hour_day(day: date) -> bool:
+    """Whether the local Berlin day lasts 24 hours (not a clock-change day)."""
+    start = datetime.combine(day, time(0), tzinfo=BERLIN).astimezone(UTC)
+    end = datetime.combine(day + timedelta(days=1), time(0), tzinfo=BERLIN).astimezone(UTC)
+    return end - start == timedelta(hours=HOURS)
+
+
 def complete_days(rows: Sequence[tuple[datetime, float]]) -> dict[date, list[float]]:
-    """Hourly UTC observations grouped into local days with exactly 24 hours."""
+    """Hourly UTC observations grouped into local 24-hour days that have every hour. Clock-change
+    days are left out: a 25-hour day repeats a local hour, a 23-hour day lacks one."""
     by_day: dict[date, dict[int, float]] = {}
     for ts, value in rows:
         local = ts.astimezone(BERLIN)
+        if not is_24_hour_day(local.date()):
+            continue
         by_day.setdefault(local.date(), {})[local.hour] = float(value)
     return {
         d: [h[k] for k in range(HOURS)]
@@ -224,6 +234,8 @@ class HourlyPrice:
         known = prices if prices is not None else self._prices
         target = issued + timedelta(days=HORIZON)
         tomorrow = issued + timedelta(days=1)
+        if not is_24_hour_day(target):
+            return []  # clock change: not forecast (ADR 0028)
         level = self._levels.get(target)
         weather = self._weather(issued, target)
         if level is None or weather is None or tomorrow not in known:

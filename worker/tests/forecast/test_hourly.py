@@ -139,3 +139,16 @@ def test_daily_loss_counts_only_days_with_all_24_hours() -> None:
     assert (naive.days, naive.mae_model, naive.mae_benchmark) == (2, 2.0, 5.0)
     assert naive.skill == pytest.approx(0.6)
     assert seasonal.mae_benchmark == 10.0
+
+
+def test_clock_change_days_are_neither_used_nor_forecast(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert not hourly.is_24_hour_day(date(2026, 3, 29))  # 23 hours
+    assert not hourly.is_24_hour_day(date(2026, 10, 25))  # 25 hours
+    assert hourly.is_24_hour_day(date(2026, 10, 26))
+    # The 25-hour day has every local hour once at least: it must still be left out.
+    start = datetime(2026, 10, 24, 22, tzinfo=UTC)
+    rows = [(start + timedelta(hours=k), 1.0) for k in range(25)]
+    assert complete_days(rows) == {}
+    monkeypatch.setattr(hourly, "MIN_TRAINING_DAYS", 1)
+    model = HourlyPrice({}, {}, lambda issued, target: None, set())
+    assert model.forecast(date(2026, 3, 27)) == []
