@@ -5,7 +5,7 @@
 
 ## Context
 
-The site is public and read-only. The worker writes data. CLAUDE.md requires a read-only role for public
+The site is public and read-only. The worker writes data. docs/DEVELOPMENT.md requires a read-only role for public
 pages, the service credentials only in the worker, and migrations that are never edited once applied.
 Supabase exposes the `public` schema through its REST API to the `anon` role by default.
 

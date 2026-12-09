@@ -27,7 +27,7 @@ unavailability (15.1), actual generation per type and per unit (16.1), day-ahead
 ## Decision
 
 - Ingest only items on the free re-use list. The site is public and shown to employers: publishing
-  is redistribution, whatever the purpose. The project rule against licensed data (CLAUDE.md) applies.
+  is redistribution, whatever the purpose. The project rule against licensed data (docs/DEVELOPMENT.md) applies.
 - First item: net physical flows (art. 12.1.g) on the 13 borders between the site's eight zones,
   stored as daily averages in MW, attributed "ENTSO-E Transparency Platform (CC BY 4.0)" with a note
   that daily averages are computed by Energy Desk.

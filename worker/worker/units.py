@@ -1,4 +1,4 @@
-"""Unit and currency conversions: the only place values change unit (CLAUDE.md, BUILD_SPEC §4).
+"""Unit and currency conversions: the only place values change unit (BUILD_SPEC §4).
 
 Values are stored in the source's unit. Converted series are derived here, with exact factors.
 Currency conversion uses the exchange rate of the same date only: if that rate is missing, the
