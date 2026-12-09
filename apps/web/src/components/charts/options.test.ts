@@ -10,6 +10,8 @@ import {
   multiLineOption,
   seasonalOption,
   timeSeriesOption,
+  zonedHour,
+  zoomStart,
 } from "./options";
 
 const tokens: ChartTokens = {
@@ -245,7 +247,7 @@ describe("multiLineOption events", () => {
   });
 });
 
-describe("multiLineOption band", () => {
+describe("multiLineOption bands, time zone and zoom", () => {
   const low: [string, number | null][] = [
     ["2026-12-09", 10],
     ["2026-12-10", null],
@@ -257,7 +259,7 @@ describe("multiLineOption band", () => {
     ["2026-12-11", 30],
   ];
 
-  it("draws the band as a base at the low plus the height, skipping incomplete dates", () => {
+  it("draws a band as a base at the low plus the height, skipping incomplete dates", () => {
     expect(bandSeries(low, high)).toEqual({
       base: [
         ["2026-12-09", 10],
@@ -270,26 +272,69 @@ describe("multiLineOption band", () => {
     });
   });
 
-  it("adds two stacked series after the lines and keeps the base out of the legend", () => {
+  it("stacks each band on its own and keeps the bases out of the legend", () => {
     const option = multiLineOption(tokens, {
-      series: [{ name: "Forecast", data: [["2026-12-09", 13]] }],
-      band: { name: "Ensemble 10–90%", low, high },
+      series: [{ name: "Forecast", data: [["2026-12-09", 13]], dashed: true }],
+      bands: [
+        { name: "5-yr range", low, high },
+        { name: "Ensemble 10–90%", low, high, colorIndex: 0 },
+      ],
       unit: "km/h",
       decimals: 1,
     });
-    const series = option.series as Series[];
-    expect(series.map((x) => x.name)).toEqual(["Forecast", "band-base", "Ensemble 10–90%"]);
-    expect(series[1].stack).toBe("band");
-    expect(series[2].stack).toBe("band");
-    expect((option.legend as { data: string[] }).data).toEqual(["Forecast", "Ensemble 10–90%"]);
+    const series = option.series as (Series & { lineStyle?: { type?: string } })[];
+    expect(series.map((x) => x.name)).toEqual([
+      "Forecast",
+      "band-base:5-yr range",
+      "5-yr range",
+      "band-base:Ensemble 10–90%",
+      "Ensemble 10–90%",
+    ]);
+    expect(series[1].stack).toBe("band-0");
+    expect(series[4].stack).toBe("band-1");
+    expect(series[0].lineStyle?.type).toBe("dashed");
+    expect((option.legend as { data: string[] }).data).toEqual([
+      "Forecast",
+      "5-yr range",
+      "Ensemble 10–90%",
+    ]);
   });
 
-  it("has no band series without a band", () => {
+  it("labels hourly data with the hours of its own time zone", () => {
+    expect(zonedHour("2026-12-09T23:00:00Z", "Europe/Berlin")).toBe("00:00");
     const option = multiLineOption(tokens, {
-      series: [{ name: "Forecast", data: [["2026-12-09", 13]] }],
-      unit: "km/h",
-      decimals: 1,
+      series: [
+        {
+          name: "Forecast",
+          data: [
+            ["2026-12-10T00:00:00Z", 2],
+            ["2026-12-09T23:00:00Z", 1],
+          ],
+        },
+      ],
+      timeZone: "Europe/Berlin",
+      unit: "€/MWh",
+      decimals: 0,
     });
-    expect((option.series as Series[]).length).toBe(1);
+    const axis = option.xAxis as { type: string; data: string[] };
+    expect(axis.type).toBe("category");
+    expect(axis.data).toEqual(["2026-12-09T23:00:00Z", "2026-12-10T00:00:00Z"]);
+  });
+
+  it("opens on the last days when asked", () => {
+    const data: [string, number][] = [
+      ["2026-01-01", 1],
+      ["2026-12-01", 2],
+    ];
+    expect(zoomStart([{ data }], 30)).toBe(Date.parse("2026-12-01") - 30 * 24 * 3600 * 1000);
+    const option = multiLineOption(tokens, {
+      series: [{ name: "A", data }],
+      initialDays: 30,
+      unit: "x",
+      decimals: 0,
+    });
+    expect((option.dataZoom as { startValue?: number }[])[0].startValue).toBe(
+      Date.parse("2026-11-01"),
+    );
   });
 });

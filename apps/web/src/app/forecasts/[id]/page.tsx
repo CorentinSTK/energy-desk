@@ -45,6 +45,8 @@ export function generateStaticParams() {
   return FORECAST_MODELS.map((m) => ({ id: m.id }));
 }
 const HISTORY_DAYS = 2 * 365;
+/** The history chart opens on the last six months; zooming out shows two years. */
+const HISTORY_ZOOM_DAYS = 182;
 
 export async function generateMetadata({
   params,
@@ -447,6 +449,7 @@ function HistoryChart({
           { name: "Backtest forecast", data: scale(backtest ?? [], (r) => r.point), colorIndex: 1 },
           { name: "Live forecast", data: scale(live ?? [], (r) => r.point), colorIndex: 0 },
         ]}
+        initialDays={HISTORY_ZOOM_DAYS}
         unit={unit}
         decimals={model.decimals}
         height={CHART_HEIGHT}
