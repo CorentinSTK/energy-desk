@@ -8,7 +8,9 @@ Three variables, from the same Open-Meteo forecasts the models read at issue tim
 
 Each target day is stored with its normal: the mean of the same calendar day over the five previous
 years of the observed archive series, and the lowest and highest of those years. The forecasts are
-raw (not bias-corrected): the page shows what the forecast says, labelled as a forecast.
+raw (not bias-corrected): the page shows what the forecast says, labelled as a forecast. Each row
+also carries the ECMWF ensemble's 10th-90th percentile band when available (ADR 0027,
+`worker.forecast.ensemble`).
 """
 
 from collections.abc import Callable, Mapping
@@ -18,6 +20,7 @@ from datetime import date
 import psycopg
 
 from worker.forecast.data import History, same_day_in_prior_years
+from worker.forecast.ensemble import Band
 from worker.forecast.models.da_price import SOLAR_SITES, WIND_SITES, site_mean
 from worker.forecast.models.fr_power import weighted_temperature
 
@@ -44,6 +47,7 @@ class OutlookRow:
     normal_min: float | None
     normal_max: float | None
     unit: str
+    ensemble: Band | None = None
 
 
 def normals(
@@ -60,17 +64,24 @@ def normals(
 
 
 def build_outlook(
-    history: History, issued_on: date, forecasts: Mapping[str, Mapping[date, float]]
+    history: History,
+    issued_on: date,
+    forecasts: Mapping[str, Mapping[date, float]],
+    ensembles: Mapping[str, Mapping[date, Band]] | None = None,
 ) -> list[OutlookRow]:
-    """Rows for every variable and forecast day on or after the issue day."""
+    """Rows for every variable and forecast day on or after the issue day, with the ensemble band
+    of that day when there is one."""
     rows = []
     for variable, by_day in forecasts.items():
         for day in sorted(by_day):
             if day < issued_on:
                 continue
             mean, low, high = normals(history, variable, day)
+            band = (ensembles or {}).get(variable, {}).get(day)
             rows.append(
-                OutlookRow(issued_on, variable, day, by_day[day], mean, low, high, UNITS[variable])
+                OutlookRow(
+                    issued_on, variable, day, by_day[day], mean, low, high, UNITS[variable], band
+                )
             )
     return rows
 
@@ -82,7 +93,8 @@ def store(conn: psycopg.Connection, rows: list[OutlookRow]) -> int:
     with conn.cursor() as cur:
         cur.executemany(
             "insert into market.weather_outlook (issued_on, variable, target_day, forecast, normal,"
-            " normal_min, normal_max, unit, source) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            " normal_min, normal_max, unit, source, ensemble_p10, ensemble_p50, ensemble_p90,"
+            " ensemble_members) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             [
                 (
                     r.issued_on,
@@ -94,6 +106,10 @@ def store(conn: psycopg.Connection, rows: list[OutlookRow]) -> int:
                     r.normal_max,
                     r.unit,
                     SOURCE,
+                    r.ensemble.low if r.ensemble else None,
+                    r.ensemble.median if r.ensemble else None,
+                    r.ensemble.high if r.ensemble else None,
+                    r.ensemble.members if r.ensemble else None,
                 )
                 for r in rows
             ],

@@ -17,12 +17,13 @@ export function MultiLineChart({
   decimals,
   stacked,
   events,
+  band,
   height,
   ariaLabel,
 }: MultiLineChartProps) {
   const build = useCallback(
-    (t: ChartTokens) => multiLineOption(t, { series, unit, decimals, stacked, events }),
-    [series, unit, decimals, stacked, events],
+    (t: ChartTokens) => multiLineOption(t, { series, unit, decimals, stacked, events, band }),
+    [series, unit, decimals, stacked, events, band],
   );
   return <EChart build={build} height={height} ariaLabel={ariaLabel} />;
 }

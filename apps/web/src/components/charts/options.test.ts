@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ChartTokens } from "./chart-tokens";
 import {
   bandHeights,
+  bandSeries,
   barOption,
   curveOption,
   dayLabel,
@@ -241,5 +242,54 @@ describe("multiLineOption events", () => {
     }) as { series: { markLine?: { data: { name: string; xAxis: string }[] } }[] };
     expect(option.series[0].markLine?.data).toEqual([{ name: "HORMUZ-26", xAxis: "2026-03-01" }]);
     expect(option.series[1].markLine).toBeUndefined();
+  });
+});
+
+describe("multiLineOption band", () => {
+  const low: [string, number | null][] = [
+    ["2026-12-09", 10],
+    ["2026-12-10", null],
+    ["2026-12-11", 12],
+  ];
+  const high: [string, number | null][] = [
+    ["2026-12-09", 15],
+    ["2026-12-10", 20],
+    ["2026-12-11", 30],
+  ];
+
+  it("draws the band as a base at the low plus the height, skipping incomplete dates", () => {
+    expect(bandSeries(low, high)).toEqual({
+      base: [
+        ["2026-12-09", 10],
+        ["2026-12-11", 12],
+      ],
+      height: [
+        ["2026-12-09", 5],
+        ["2026-12-11", 18],
+      ],
+    });
+  });
+
+  it("adds two stacked series after the lines and keeps the base out of the legend", () => {
+    const option = multiLineOption(tokens, {
+      series: [{ name: "Forecast", data: [["2026-12-09", 13]] }],
+      band: { name: "Ensemble 10–90%", low, high },
+      unit: "km/h",
+      decimals: 1,
+    });
+    const series = option.series as Series[];
+    expect(series.map((x) => x.name)).toEqual(["Forecast", "band-base", "Ensemble 10–90%"]);
+    expect(series[1].stack).toBe("band");
+    expect(series[2].stack).toBe("band");
+    expect((option.legend as { data: string[] }).data).toEqual(["Forecast", "Ensemble 10–90%"]);
+  });
+
+  it("has no band series without a band", () => {
+    const option = multiLineOption(tokens, {
+      series: [{ name: "Forecast", data: [["2026-12-09", 13]] }],
+      unit: "km/h",
+      decimals: 1,
+    });
+    expect((option.series as Series[]).length).toBe(1);
   });
 });
