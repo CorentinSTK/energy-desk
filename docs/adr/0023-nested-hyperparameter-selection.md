@@ -34,6 +34,20 @@ evaluation period: it was too short.
 Version 4 replaces version 3 in both zones from 7 December 2026. Its comparison with version 2 and
 the baselines is computed by the evaluation job on the stored backtests (model pages).
 
+## Stored backtests (8 December 2026)
+
+The three versions were re-stored on archived weather from 15 April 2024 and evaluated by the
+evaluation job (what the model pages show). The period runs a week longer than the runs above, to 8
+December 2026; that week was unusually volatile (live errors near 90 €/MWh in DE-LU), so every MAE is
+higher and the gains a little smaller. MAE in €/MWh, Diebold-Mariano on the common targets:
+
+| Zone | naive | v2 | v3 | v4 | v4 vs v3 | v4 vs v2 | v3 vs v2 |
+|---|---|---|---|---|---|---|---|
+| DE-LU | 25.18 | 16.09 | 14.53 | **13.94** | +4.1 %, p = 0.0003 | +13.4 %, p < 0.0001 | +7.3 %, p = 0.011 |
+| FR | 19.34 | 16.11 | 16.11 | **15.42** | +4.3 %, p < 0.0001 | +4.3 %, p = 0.022 | −0.2 %, p = 0.53 |
+
+n = 956 (DE-LU) and 957 (FR). The conclusions above are unchanged.
+
 ## Consequences
 
 - A weekly live refit fits seven models instead of one (seconds); a backtest is about seven times

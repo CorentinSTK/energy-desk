@@ -376,11 +376,11 @@ renewables forecasts, which are published after the auction or need the pending 
 Version 3 (ADR 0021, from 2 Dec 2026): gradient-boosted trees on the price change, adding gas (TTF)
 and carbon (proxy) prices, the coupled zone's price, tomorrow's hourly shape and the change in wind
 and sunshine. Backtested on archived weather forecasts as issued (from April 2024, bias-corrected by
-lead, as live): +10.6 % against version 2 in DE-LU (Diebold-Mariano p < 0.001), no significant
-difference in FR (p = 0.45; kept, documented on the model page).
+lead, as live): +7.3 % against version 2 in DE-LU (Diebold-Mariano p = 0.01), no difference in FR
+(p = 0.53; kept, documented on the model page). Stored backtests from 15 April 2024.
 Version 4 (ADR 0023, from 7 Dec 2026): version 3 with its half-life and tree size chosen at each
-refit on the latest 91 known days (six candidates); +4.2 % (DE-LU) and +4.4 % (FR) against version 3,
-p < 0.001. Model audit of every descriptive method: `docs/model-audit.md`.
+refit on the latest 91 known days (six candidates); +4.1 % (DE-LU) and +4.3 % (FR) against version 3,
+p < 0.001; +13 % and +4.3 % against version 2 (p < 0.001, p = 0.02). Model audit of every descriptive method: `docs/model-audit.md`.
 
 ---
 
