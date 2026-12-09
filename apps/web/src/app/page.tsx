@@ -57,13 +57,6 @@ export default function Home({ searchParams }: PageProps<"/">) {
           European gas, LNG and power, and global oil, from free official data. Every number links
           to its source.
         </p>
-        <Link
-          href="/tour"
-          className="inline-flex items-center gap-1 text-sm text-primary underline underline-offset-2"
-        >
-          New here? A two-minute tour
-          <ArrowUpRight className="size-3.5" aria-hidden />
-        </Link>
       </div>
       <Suspense fallback={<HomeSkeleton />}>
         <HomeContent searchParams={searchParams} />

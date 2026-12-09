@@ -859,7 +859,8 @@ Built (PRs #96 merged, #97 draft until migration 015 is applied):
   Sept 2024 – Dec 2026, 758 days: 20.1 €/MWh against 30.9 for tomorrow's prices (+35 %, p < 0.0001);
   90 % intervals cover 88.5 % of hours. Shown on the German day-ahead page; issued after the daily run.
 - **Day-ahead v5** (French nuclear output as a feature): backtest running; adopted only if it beats v4.
-- **Tour page** (`/tour`) and a multiple-testing reading in the model audit.
+- **Tour page** (`/tour`), removed the same day at the owner's request (visitors go to their own
+  market; the post will point to what to look at); a multiple-testing reading in the model audit.
 
 Found and fixed on the way: the hourly model forecast spring-forward days (a non-existent hour
 collided with the next one) and, live, refitted without training rows (only the issue day had

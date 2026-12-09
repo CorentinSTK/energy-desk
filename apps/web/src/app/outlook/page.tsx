@@ -231,21 +231,34 @@ function VariableCard({
         series={[
           { name: "Forecast", data: line((p) => p.forecast), colorIndex: 0 },
           ...(hasEnsemble
-            ? [{ name: "Ensemble median", data: line((p) => p.ensembleP50), colorIndex: 3 }]
+            ? [
+                {
+                  name: "Ensemble median",
+                  data: line((p) => p.ensembleP50),
+                  colorIndex: 0,
+                  dashed: true,
+                },
+              ]
             : []),
-          { name: "Normal (5-yr mean)", data: line((p) => p.normal), colorIndex: 6 },
-          { name: "5-yr low", data: line((p) => p.normalMin), colorIndex: 2 },
-          { name: "5-yr high", data: line((p) => p.normalMax), colorIndex: 1 },
+          { name: "Normal (5-yr mean)", data: line((p) => p.normal), colorIndex: 6, dashed: true },
         ]}
-        band={
-          hasEnsemble
-            ? {
-                name: "Ensemble 10–90%",
-                low: line((p) => p.ensembleP10),
-                high: line((p) => p.ensembleP90),
-              }
-            : undefined
-        }
+        bands={[
+          {
+            name: "5-yr range",
+            low: line((p) => p.normalMin),
+            high: line((p) => p.normalMax),
+          },
+          ...(hasEnsemble
+            ? [
+                {
+                  name: "Ensemble 10–90%",
+                  low: line((p) => p.ensembleP10),
+                  high: line((p) => p.ensembleP90),
+                  colorIndex: 0,
+                },
+              ]
+            : []),
+        ]}
         unit={unit}
         decimals={spec.decimals}
         height={HEIGHT}

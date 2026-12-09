@@ -3,7 +3,7 @@ import { MultiLineChart } from "@/components/charts/multi-line-chart";
 import type { TimeSeriesPoint } from "@/components/charts/options";
 import type { ForecastEvaluation, ForecastRow, IntervalQuality } from "@/lib/data/forecasts";
 import { formatDate, formatNumber } from "@/lib/format";
-import { berlinHour, hourlyTakeaway } from "@/lib/forecasts/hourly";
+import { berlinHour, HOURLY_TIME_ZONE, hourlyTakeaway } from "@/lib/forecasts/hourly";
 
 interface HourlyProfileProps {
   /** The latest live issue of the hourly model, any order; null when it failed to load. */
@@ -80,18 +80,27 @@ export function HourlyProfile({ rows, evaluations, intervals, unit, height }: Ho
         <MultiLineChart
           series={[
             { name: "Forecast", data: line((r) => r.point), colorIndex: 0 },
-            { name: "Tomorrow at the same hour", data: line((r) => r.naive), colorIndex: 6 },
+            {
+              name: "Tomorrow at the same hour",
+              data: line((r) => r.naive),
+              colorIndex: 6,
+              dashed: true,
+            },
             ...(realised.length > 0 ? [{ name: "Realised", data: realised, colorIndex: 1 }] : []),
           ]}
-          band={
+          bands={
             hasInterval
-              ? {
-                  name: "90% interval",
-                  low: line((r) => r.lo90),
-                  high: line((r) => r.hi90),
-                }
+              ? [
+                  {
+                    name: "90% interval",
+                    low: line((r) => r.lo90),
+                    high: line((r) => r.hi90),
+                    colorIndex: 0,
+                  },
+                ]
               : undefined
           }
+          timeZone={HOURLY_TIME_ZONE}
           unit={unit}
           decimals={0}
           height={height}

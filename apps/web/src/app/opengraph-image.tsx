@@ -28,10 +28,10 @@ const MARKETS = [
   { name: "Freight", color: "#b5c27a" },
 ];
 const FEATURES = [
-  "Five-year seasonal norms",
-  "Power flows",
-  "Price forecasts",
-  "Shipping chokepoints",
+  "Forecasts scored live",
+  "Hourly power prices",
+  "Weather ensembles",
+  "Five-year norms",
 ];
 
 export const alt = `${SITE_NAME}: ${SITE_DESCRIPTION}`;

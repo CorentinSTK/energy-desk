@@ -28,6 +28,18 @@ export interface ResearchNote {
 
 export const RESEARCH_NOTES: ResearchNote[] = [
   {
+    slug: "brent-volatility",
+    kind: "Research",
+    title: "Can machine learning forecast Brent volatility?",
+    subtitle:
+      "Seven models of next week's Brent volatility, walk-forward from 2010 on free daily data: the simple HAR model is not beaten",
+    published: "2026-12-09",
+    updated: "2026-12-09",
+    summary:
+      "Volatility, unlike the price, is forecastable. On daily EIA closes, a gradient-boosting model does significantly worse than the classic HAR, and a hybrid adds nothing; GARCH and EWMA tie with HAR. Why, and what data would change the answer.",
+    commodity: "crude",
+  },
+  {
     slug: "diesel-cracks-2027",
     kind: "Trade idea",
     title: "Diesel cracks: right story, wrong price",

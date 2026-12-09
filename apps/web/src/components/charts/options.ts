@@ -240,21 +240,36 @@ export function seasonalOption(t: ChartTokens, s: SeasonalInput): EChartsCoreOpt
   };
 }
 
+/** A shaded range between two series on the same dates, drawn behind the lines. */
+export interface LineBand {
+  name: string;
+  low: TimeSeriesPoint[];
+  high: TimeSeriesPoint[];
+  /** A palette colour (0-based) at low opacity; the neutral band colour when omitted. */
+  colorIndex?: number;
+}
+
 export interface MultiLineInput {
   /** `colorIndex` pins a palette colour (0-based), e.g. the same colour for a fuel in every zone. */
-  series: { name: string; data: TimeSeriesPoint[]; colorIndex?: number }[];
+  series: { name: string; data: TimeSeriesPoint[]; colorIndex?: number; dashed?: boolean }[];
   unit: string;
   decimals: number;
   /** Stack the series as areas. Only for distinct quantities whose sum means something. */
   stacked?: boolean;
   /** Dated events drawn as labelled vertical lines (e.g. a source's disruption notices). */
   events?: { date: string; label: string }[];
-  /** A shaded range between two series on the same dates (e.g. an ensemble's 10th-90th
-   * percentiles), drawn behind the lines; the tooltip shows "low – high". */
-  band?: { name: string; low: TimeSeriesPoint[]; high: TimeSeriesPoint[] };
+  /** Shaded ranges (e.g. an ensemble's 10th-90th percentiles); the tooltip shows "low – high". */
+  bands?: LineBand[];
+  /** Hourly data of one place: the axis shows that time zone's hours, the same for every visitor
+   * (a time axis would use the visitor's clock). */
+  timeZone?: string;
+  /** Open on the last `initialDays` days; zooming out shows the rest. */
+  initialDays?: number;
 }
 
-const BAND_BASE = "band-base";
+const BAND_BASE = "band-base:";
+const BAND_OPACITY = 0.2;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The band as an invisible base at `low` plus the stacked height `high − low`, by date. */
 export function bandSeries(
@@ -272,17 +287,39 @@ export function bandSeries(
   };
 }
 
+/** "HH:00" of a UTC timestamp in a time zone. */
+export function zonedHour(ts: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+  }).format(new Date(ts));
+}
+
+/** First date shown when a chart opens on its last `days` days. */
+export function zoomStart(series: { data: TimeSeriesPoint[] }[], days: number): number | null {
+  const last = Math.max(...series.flatMap((l) => l.data.map(([ts]) => Date.parse(ts))));
+  return Number.isFinite(last) ? last - days * DAY_MS : null;
+}
+
 /** Several series on one axis (same unit), categorical colours, legend on top. */
 export function multiLineOption(t: ChartTokens, s: MultiLineInput): EChartsCoreOption {
   const base = baseOption(t);
-  const band = s.band && bandSeries(s.band.low, s.band.high);
-  const bandRange = (ts: string | undefined) => {
-    const lo = s.band?.low.find(([d]) => d === ts)?.[1];
-    const hi = s.band?.high.find(([d]) => d === ts)?.[1];
+  const bands = s.bands ?? [];
+  const bandColor = (b: LineBand) =>
+    b.colorIndex === undefined ? t.band : t.series[b.colorIndex % t.series.length];
+  const bandRange = (b: LineBand, ts: string | undefined) => {
+    const lo = b.low.find(([d]) => d === ts)?.[1];
+    const hi = b.high.find(([d]) => d === ts)?.[1];
     return lo === undefined || lo === null || hi === undefined || hi === null
       ? "—"
       : `${formatNumber(lo, s.decimals)} – ${formatNumber(hi, s.decimals)} ${s.unit}`;
   };
+  const categories = s.timeZone
+    ? [...new Set(s.series.flatMap((l) => l.data.map(([ts]) => ts)))].sort()
+    : null;
+  const start = !s.timeZone && s.initialDays ? zoomStart(s.series, s.initialDays) : null;
   return {
     ...base,
     color: t.series,
@@ -292,35 +329,50 @@ export function multiLineOption(t: ChartTokens, s: MultiLineInput): EChartsCoreO
         const first = params[0];
         const date = s.series[0]?.data[first.dataIndex]?.[0];
         const rows = params
-          .filter((p) => p.seriesName !== BAND_BASE)
+          .filter((p) => !p.seriesName?.startsWith(BAND_BASE))
           .map((p) => {
             const point = p.value as [string, number | null] | undefined;
-            if (s.band && p.seriesName === s.band.name) {
-              return tooltipRow(p.marker ?? "", s.band.name, bandRange(point?.[0]));
-            }
+            const band = bands.find((b) => b.name === p.seriesName);
+            if (band) return tooltipRow(p.marker ?? "", band.name, bandRange(band, point?.[0]));
             return tooltipRow(
               p.marker ?? "",
               p.seriesName ?? "",
               `${formatNumber(point?.[1] ?? null, s.decimals)} ${s.unit}`,
             );
           });
-        return `${formatDate(typeof first.axisValue === "number" ? new Date(first.axisValue) : (date ?? null))}${rows.join("")}`;
+        const header =
+          s.timeZone && typeof first.axisValue === "string"
+            ? formatDateTime(first.axisValue, s.timeZone)
+            : formatDate(
+                typeof first.axisValue === "number" ? new Date(first.axisValue) : (date ?? null),
+              );
+        return `${header}${rows.join("")}`;
       },
     },
     legend: {
       top: 0,
       type: "scroll",
-      data: [...s.series.map((l) => l.name), ...(s.band ? [s.band.name] : [])],
+      data: [...s.series.map((l) => l.name), ...bands.map((b) => b.name)],
       icon: "roundRect",
       itemWidth: 12,
       itemHeight: 4,
       textStyle: { color: t.textSecondary },
     },
     grid: { left: 8, right: 16, top: 36, bottom: 8, containLabel: true },
-    xAxis: { type: "time", ...categoryLikeAxis(t) },
+    xAxis: categories
+      ? {
+          type: "category",
+          data: categories,
+          ...categoryLikeAxis(t),
+          axisLabel: {
+            color: t.axis,
+            formatter: (v: string) => zonedHour(v, s.timeZone as string),
+          },
+        }
+      : { type: "time", ...categoryLikeAxis(t) },
     // A stack is read from zero: a cut axis would distort the parts' shares.
     yAxis: s.stacked ? { ...valueAxis(t, s.decimals), scale: false } : valueAxis(t, s.decimals),
-    dataZoom: [{ type: "inside", throttle: 50 }],
+    dataZoom: [{ type: "inside", throttle: 50, ...(start !== null && { startValue: start }) }],
     series: [
       ...s.series.map((line, index) => ({
         name: line.name,
@@ -335,6 +387,7 @@ export function multiLineOption(t: ChartTokens, s: MultiLineInput): EChartsCoreO
         }),
         lineStyle: {
           width: s.stacked ? 0.5 : LINE_WIDTH,
+          ...(line.dashed && { type: "dashed" }),
           ...(line.colorIndex !== undefined && {
             color: t.series[line.colorIndex % t.series.length],
           }),
@@ -349,31 +402,37 @@ export function multiLineOption(t: ChartTokens, s: MultiLineInput): EChartsCoreO
           },
         }),
       })),
-      ...(s.band && band
-        ? [
-            {
-              name: BAND_BASE,
-              type: "line",
-              data: band.base,
-              stack: "band",
-              silent: true,
-              showSymbol: false,
-              lineStyle: { opacity: 0 },
-              z: 1,
+      ...bands.flatMap((b, i) => {
+        const { base: low, height } = bandSeries(b.low, b.high);
+        const color = bandColor(b);
+        const stack = `band-${i}`;
+        return [
+          {
+            name: `${BAND_BASE}${b.name}`,
+            type: "line",
+            data: low,
+            stack,
+            silent: true,
+            showSymbol: false,
+            lineStyle: { opacity: 0 },
+            z: 1,
+          },
+          {
+            name: b.name,
+            type: "line",
+            data: height,
+            stack,
+            showSymbol: false,
+            lineStyle: { opacity: 0 },
+            itemStyle: { color },
+            areaStyle: {
+              color,
+              ...(b.colorIndex !== undefined && { opacity: BAND_OPACITY }),
             },
-            {
-              name: s.band.name,
-              type: "line",
-              data: band.height,
-              stack: "band",
-              showSymbol: false,
-              lineStyle: { opacity: 0 },
-              itemStyle: { color: t.band },
-              areaStyle: { color: t.band },
-              z: 1,
-            },
-          ]
-        : []),
+            z: 1,
+          },
+        ];
+      }),
     ],
   };
 }
