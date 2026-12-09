@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -94,12 +95,29 @@ async function ForecastDetail({
   model: ForecastModelInfo;
   searchParams: PageProps<"/forecasts/[id]">["searchParams"];
 }) {
+  // A single-horizon model does not read the URL, so its page is prerendered and rebuilt at most
+  // hourly (ADR 0030). The demand model's horizon comes from the URL: rendered per request.
+  if (model.horizons.length === 1) {
+    return <CachedForecastDetail model={model} />;
+  }
   const query = await searchParams;
   const requested = Number(typeof query.horizon === "string" ? query.horizon : NaN);
   const horizon = model.horizons.includes(requested) ? requested : model.headlineHorizon;
   await connection();
+  return forecastBody(model, horizon, () => {});
+}
+
+async function CachedForecastDetail({ model }: { model: ForecastModelInfo }) {
+  "use cache";
+  cacheLife("hours");
+  // A failed load is retried within minutes rather than kept for an hour.
+  return forecastBody(model, model.headlineHorizon, () => cacheLife("minutes"));
+}
+
+async function forecastBody(model: ForecastModelInfo, horizon: number, onFailure: () => void) {
   const ctx = isDatabaseConfigured() ? await loadContext(new Date(), "forecast") : null;
   if (!ctx) {
+    onFailure();
     return (
       <Card>
         <CardContent>
