@@ -200,7 +200,7 @@ export function BacktestView({
         </summary>
         <div className="max-h-96 overflow-auto">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
+            <thead className="[position:sticky] top-0 bg-card text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-1 font-medium">Entry</th>
                 <th className="px-3 py-1 font-medium">Exit</th>

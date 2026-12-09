@@ -24,10 +24,12 @@ function LogoMark() {
   );
 }
 
-/** Site-wide header: name, navigation, theme toggle. The style guide is deliberately not linked. */
+/** Site-wide header: name, navigation, theme toggle. The style guide is deliberately not linked.
+ * Sticky through an arbitrary property, not the `sticky` class: content blockers' annoyance lists hide
+ * elements with that class, which removed the whole header for some visitors (9 Dec 2026). */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+    <header className="[position:sticky] top-0 z-40 border-b bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3 px-4">
         <Link href="/" className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
           <LogoMark />
