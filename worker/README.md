@@ -1,7 +1,7 @@
 # Worker
 
 Python 3.12 jobs that ingest data into Supabase, compute derived series, and run forecasts and
-backtests. Scheduled by GitHub Actions. See `BUILD_SPEC.md` §5 and `CLAUDE.md`.
+backtests. Scheduled by GitHub Actions. See `BUILD_SPEC.md` §5 and `docs/DEVELOPMENT.md`.
 
 ```bash
 uv sync

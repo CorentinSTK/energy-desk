@@ -5,7 +5,8 @@
 
 Each applied file is recorded in `ops.schema_migrations` with a SHA-256 checksum. If a migration
 that was already applied has changed on disk, the runner stops: migrations are never edited once
-applied (CLAUDE.md); a change goes in a new file. Each migration runs in its own transaction.
+applied (docs/DEVELOPMENT.md); a change goes in a new file. Each migration runs in its own
+transaction.
 """
 
 import argparse

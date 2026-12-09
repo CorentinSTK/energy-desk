@@ -1,27 +1,7 @@
-# CLAUDE.md — working rules for this repository
+# Development
 
-Read `BUILD_SPEC.md` before any planning. It defines scope, data sources, architecture, design and
-milestones. If a request conflicts with it, point out the conflict and ask before proceeding.
-
-## About the user
-
-- The user (Corentin) is building this to learn and to show energy-trading employers what he can do.
-  He must be able to explain every screen, model and number. When you make a non-obvious decision
-  (library, model, formula, data choice), explain it in two or three plain sentences.
-- He prefers to discuss in French; code, comments, commit messages and UI text are in English.
-
-## How we work
-
-1. **One milestone at a time** (see BUILD_SPEC §10). Start each milestone in plan mode: list the files,
-   steps and checks, and wait for approval.
-2. **Small, verifiable steps.** After each step: run lint, typecheck and relevant tests; fix before moving on.
-3. **Show, don't claim.** Run the dev server or tests to verify behaviour before saying something works.
-4. **End of milestone:** summarise what was built, how to see it, what is not done, and known limitations.
-   Append a dated entry to `docs/SESSION_LOG.md`.
-5. **Update docs with code.** If a decision changes, update `BUILD_SPEC.md` in the same commit;
-   record significant choices as a short ADR in `docs/adr/`.
-6. Commit in small, logical commits with conventional messages (`feat:`, `fix:`, `chore:`, `docs:`).
-   Do not push or deploy without the user's go-ahead.
+How the project is built and run: the rules every change follows, and the commands. Scope, data
+sources and architecture are in [`BUILD_SPEC.md`](../BUILD_SPEC.md); decisions in [`docs/adr/`](adr/).
 
 ## Data integrity (non-negotiable)
 
@@ -49,7 +29,7 @@ milestones. If a request conflicts with it, point out the conflict and ask befor
 - **SQL:** migrations in `db/migrations/NNN_description.sql`, never edited once applied.
 - Prefer clarity over cleverness; small functions; docstrings for any non-obvious logic.
 
-## Commands (keep this section up to date as the project is scaffolded)
+## Commands
 
 ```bash
 # web (run from the repo root; npm workspace "web" = apps/web)
@@ -97,4 +77,4 @@ is green. Vercel deploys `main` to production and every PR to a preview URL.
 - Loading, empty, error and stale states handled.
 - Source, unit, last date and methodology shown for every chart.
 - Lint, typecheck, tests and build pass.
-- The user has seen it and can explain it.
+- Reviewed by the author, who can explain every number on it.

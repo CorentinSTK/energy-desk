@@ -109,7 +109,7 @@ uv run python -m worker.ingest --source gie_agsi --dry-run
 ```
 
 The site needs `DATABASE_URL_READONLY` in `apps/web/.env.local`, and the worker needs the variables
-listed in `worker/.env.example`. See [`CLAUDE.md`](CLAUDE.md) for every command, including the local
+listed in `worker/.env.example`. See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for every command, including the local
 database. To refresh the screenshots, run `npm run screenshots`.
 
 ## Quality

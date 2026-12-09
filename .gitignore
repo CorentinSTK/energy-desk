@@ -34,3 +34,5 @@ blob-report/
 
 # One-off setup prompt from the project's start, kept locally only
 KICKOFF_PROMPT.md
+# Assistant working rules, kept locally (the public version is docs/DEVELOPMENT.md)
+CLAUDE.md

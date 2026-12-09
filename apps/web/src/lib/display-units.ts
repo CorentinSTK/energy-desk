@@ -1,7 +1,7 @@
 /**
  * Display rescaling between SI prefixes of the same unit (kWh/d → GWh/d), so large source values are
  * readable. Values are stored in the source unit; this is not a unit conversion (energy ↔ volume,
- * currency…), which is done only by the worker's units module (CLAUDE.md).
+ * currency…), which is done only by the worker's units module (docs/DEVELOPMENT.md).
  */
 
 const RESCALE: Record<string, { unit: string; factor: number }> = {
