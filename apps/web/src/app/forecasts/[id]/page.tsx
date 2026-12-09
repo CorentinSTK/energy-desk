@@ -31,8 +31,10 @@ import {
   modelInfo,
   verdict,
 } from "@/lib/forecasts/models";
+import { HOURLY_LEVEL_MODEL, HOURLY_MODEL_ID } from "@/lib/forecasts/hourly";
 import { cn } from "@/lib/utils";
 import { MonitorCard } from "@/components/forecasts/monitor-card";
+import { HourlyProfile } from "@/components/forecasts/hourly-profile";
 import { SignificanceCard } from "@/components/forecasts/significance-card";
 
 const CHART_HEIGHT = 320;
@@ -108,14 +110,18 @@ async function ForecastDetail({
     );
   }
   const from = daysAgo(ctx.now, HISTORY_DAYS);
-  const [scores, latest, backtest, live, evaluations, intervals] = await Promise.all([
-    attempt("scores", getScores(model.id)),
-    attempt("latest", getLatestLive(model.id)),
-    attempt("backtest", getForecasts(model.id, "backtest", horizon, from)),
-    attempt("live", getForecasts(model.id, "live", horizon, from)),
-    attempt("evaluations", getEvaluations(model.id)),
-    attempt("intervals", getIntervalQuality(model.id)),
-  ]);
+  const hourly = model.id === HOURLY_LEVEL_MODEL;
+  const [scores, latest, backtest, live, evaluations, intervals, hourlyLatest, hourlyEvaluations] =
+    await Promise.all([
+      attempt("scores", getScores(model.id)),
+      attempt("latest", getLatestLive(model.id)),
+      attempt("backtest", getForecasts(model.id, "backtest", horizon, from)),
+      attempt("live", getForecasts(model.id, "live", horizon, from)),
+      attempt("evaluations", getEvaluations(model.id)),
+      attempt("intervals", getIntervalQuality(model.id)),
+      hourly ? attempt("hourly latest", getLatestLive(HOURLY_MODEL_ID)) : null,
+      hourly ? attempt("hourly evaluations", getEvaluations(HOURLY_MODEL_ID)) : null,
+    ]);
   const { unit, factor } = displayUnit(ctx.series.get(model.targetCode)?.unit ?? "");
   const errorUnit = unit === "%" ? "pts" : unit;
 
@@ -136,6 +142,15 @@ async function ForecastDetail({
       </div>
 
       <LatestForecasts model={model} latest={latest} unit={unit} factor={factor} />
+
+      {hourly && (
+        <HourlyProfile
+          rows={hourlyLatest}
+          evaluations={hourlyEvaluations}
+          unit={unit}
+          height={CHART_HEIGHT}
+        />
+      )}
 
       {model.horizons.length > 1 && (
         <nav aria-label="Horizon" className="flex flex-wrap items-center gap-1.5">
