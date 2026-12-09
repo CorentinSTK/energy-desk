@@ -6,6 +6,7 @@ import { SeasonalChart } from "@/components/charts/seasonal-chart";
 import { TimeSeriesChart } from "@/components/charts/time-series-chart";
 import { DataGapNotice } from "@/components/data-gap-notice";
 import { KpiCard } from "@/components/kpi-card";
+import { WeeklySeasonalCard } from "@/components/markets/weekly-seasonal-card";
 import { changeFromPrevious, compareWithSeason, latest, valueDaysBefore } from "@/lib/analytics";
 import { chartInfo } from "@/lib/data/chart-info";
 import { DECLARED_GAPS } from "@/lib/data/declared-gaps";
@@ -664,6 +665,18 @@ export async function BalanceTab({ ctx, zone }: { ctx: PageContext; zone: PowerZ
         )}
       </ChartCard>
       <ZoneWeather ctx={ctx} zone={zone} />
+      <WeeklySeasonalCard
+        ctx={ctx}
+        code="nve.no.reservoir_share"
+        title="Is Norway's hydro storage low for the season?"
+        subject="Norwegian hydro reservoir filling"
+        commodity="power"
+        decimals={1}
+        height={CHART_HEIGHT}
+        source="NVE"
+        sourceNote="NVE reservoir statistics: the share of reservoir capacity filled at the end of each week (Sunday), published on Wednesday."
+        caveat="Norway exports to Germany, the Netherlands and Great Britain: low reservoirs make it export less and raise prices in winter. Not a forecast."
+      />
     </div>
   );
 }

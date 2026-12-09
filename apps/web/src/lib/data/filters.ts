@@ -26,6 +26,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   fred: "FRED",
   gie_agsi: "GIE AGSI+",
   gie_alsi: "GIE ALSI",
+  nve: "NVE (Norway)",
   odre: "RTE éCO2mix",
   portwatch: "IMF PortWatch",
   open_meteo: "Open-Meteo (France)",

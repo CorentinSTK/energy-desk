@@ -26,6 +26,7 @@ _FACTORS: dict[tuple[str, str], float] = {
     ("¢/gal", "$/bbl"): GALLONS_PER_BARREL / 100,
     # Oil volumes: kb = thousand barrels (EIA "MBBL"), mb = million barrels (IEA/OPEC convention).
     ("kb", "mb"): 1e-3,
+    ("fraction", "%"): 100.0,
     ("kb/d", "mb/d"): 1e-3,
     ("kb", "thousand m³"): M3_PER_BARREL,
     ("GWh", "TWh"): 1e-3,

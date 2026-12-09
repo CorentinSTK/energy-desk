@@ -1,0 +1,153 @@
+# NVE reservoir statistics (Magasinstatistikk) — hydro reservoir filling in Norway, weekly, no key.
+# Licence (read 2026-12-08): NVE's API documentation for the reservoir statistics
+# (https://api.nve.no/doc/magasinstatistikk/) names biapi.nve.no/magasinstatistikk as the data
+# source and states "Data som ligger på api.nve.no er lisensiert under Norsk lisens for offentlige
+# data (NLOD)", compatible with CC BY 3.0 Norway; users should link to the service. NVE's open-data
+# page lists "Vassmagasinstatistikk" among these datasets.
+# Weeks end on Sunday; NVE publishes on Wednesday at 13:00 Oslo time. A share above 100 % is
+# genuine (a reservoir above its nominal capacity).
+source: nve
+licence:
+  name: Norwegian Licence for Open Government Data (NLOD) 2.0
+  url: https://data.norge.no/nlod/en/2.0
+  attribution: "Source: NVE, reservoir statistics (https://www.nve.no/energi/analyser-og-statistikk/magasinstatistikk/)."
+licence_checked: 2026-12-08
+series:
+  - code: nve.no.reservoir_energy
+    name: Norway hydro reservoir filling
+    commodity: power
+    region: "NO"
+    unit: TWh
+    frequency: weekly
+    source_ref: "NO|0|twh"
+    description: Energy stored in hydro reservoirs at the end of the week (Sunday), TWh.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 100
+  - code: nve.no.reservoir_share
+    name: Norway hydro reservoir filling, share of capacity
+    commodity: power
+    region: "NO"
+    unit: "%"
+    source_unit: fraction
+    frequency: weekly
+    source_ref: "NO|0|share"
+    description: Reservoir filling at the end of the week (Sunday) as a share of capacity, %.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 110  # filling can exceed nominal capacity (NO1: 102 % in August 2023)
+  - code: nve.no1.reservoir_energy
+    name: NO1 (Oslo, south-east) hydro reservoir filling
+    commodity: power
+    region: NO1
+    unit: TWh
+    frequency: weekly
+    source_ref: "EL|1|twh"
+    description: Energy stored in hydro reservoirs at the end of the week (Sunday), TWh.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 40
+  - code: nve.no1.reservoir_share
+    name: NO1 (Oslo, south-east) hydro reservoir filling, share of capacity
+    commodity: power
+    region: NO1
+    unit: "%"
+    source_unit: fraction
+    frequency: weekly
+    source_ref: "EL|1|share"
+    description: Reservoir filling at the end of the week (Sunday) as a share of capacity, %.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 110  # filling can exceed nominal capacity (NO1: 102 % in August 2023)
+  - code: nve.no2.reservoir_energy
+    name: NO2 (Kristiansand, south-west) hydro reservoir filling
+    commodity: power
+    region: NO2
+    unit: TWh
+    frequency: weekly
+    source_ref: "EL|2|twh"
+    description: Energy stored in hydro reservoirs at the end of the week (Sunday), TWh.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 40
+  - code: nve.no2.reservoir_share
+    name: NO2 (Kristiansand, south-west) hydro reservoir filling, share of capacity
+    commodity: power
+    region: NO2
+    unit: "%"
+    source_unit: fraction
+    frequency: weekly
+    source_ref: "EL|2|share"
+    description: Reservoir filling at the end of the week (Sunday) as a share of capacity, %.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 110  # filling can exceed nominal capacity (NO1: 102 % in August 2023)
+  - code: nve.no3.reservoir_energy
+    name: NO3 (Trondheim, central) hydro reservoir filling
+    commodity: power
+    region: NO3
+    unit: TWh
+    frequency: weekly
+    source_ref: "EL|3|twh"
+    description: Energy stored in hydro reservoirs at the end of the week (Sunday), TWh.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 40
+  - code: nve.no3.reservoir_share
+    name: NO3 (Trondheim, central) hydro reservoir filling, share of capacity
+    commodity: power
+    region: NO3
+    unit: "%"
+    source_unit: fraction
+    frequency: weekly
+    source_ref: "EL|3|share"
+    description: Reservoir filling at the end of the week (Sunday) as a share of capacity, %.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 110  # filling can exceed nominal capacity (NO1: 102 % in August 2023)
+  - code: nve.no4.reservoir_energy
+    name: NO4 (Tromsø, north) hydro reservoir filling
+    commodity: power
+    region: NO4
+    unit: TWh
+    frequency: weekly
+    source_ref: "EL|4|twh"
+    description: Energy stored in hydro reservoirs at the end of the week (Sunday), TWh.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 40
+  - code: nve.no4.reservoir_share
+    name: NO4 (Tromsø, north) hydro reservoir filling, share of capacity
+    commodity: power
+    region: NO4
+    unit: "%"
+    source_unit: fraction
+    frequency: weekly
+    source_ref: "EL|4|share"
+    description: Reservoir filling at the end of the week (Sunday) as a share of capacity, %.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 110  # filling can exceed nominal capacity (NO1: 102 % in August 2023)
+  - code: nve.no5.reservoir_energy
+    name: NO5 (Bergen, west) hydro reservoir filling
+    commodity: power
+    region: NO5
+    unit: TWh
+    frequency: weekly
+    source_ref: "EL|5|twh"
+    description: Energy stored in hydro reservoirs at the end of the week (Sunday), TWh.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 40
+  - code: nve.no5.reservoir_share
+    name: NO5 (Bergen, west) hydro reservoir filling, share of capacity
+    commodity: power
+    region: NO5
+    unit: "%"
+    source_unit: fraction
+    frequency: weekly
+    source_ref: "EL|5|share"
+    description: Reservoir filling at the end of the week (Sunday) as a share of capacity, %.
+    publication_lag_days: 3  # week ending Sunday, published Wednesday
+    plausible_min: 0
+    plausible_max: 110  # filling can exceed nominal capacity (NO1: 102 % in August 2023)
