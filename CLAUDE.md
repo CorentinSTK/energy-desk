@@ -73,6 +73,8 @@ uv run python -m worker.crosscheck power   # SMARD vs Energy-Charts day-ahead pr
 uv run python scripts/gen_ec_wob_catalog.py   # regenerate catalog/ec_wob.yaml (never edit it by hand)
 uv run python -m scripts.gen_gie_catalog      # regenerate the GIE blocks (storage countries, LNG terminals)
 uv run --group routes python -m scripts.gen_routes   # regenerate apps/web/src/lib/freight/routes.json (ADR 0013)
+uv run python -m scripts.research_brent_vol   # regenerate apps/web/src/lib/research/brent-vol.json (ADR 0029)
+uv run python -m worker.forecast.hourly --backtest   # hourly DE-LU prices (ADR 0028); --issue, --evaluate
 uv run python -m worker.migrate --status   # then without --status to apply
 uv run python -m worker.forecast --model all --evaluate   # recompute significance tests (ADR 0018)
 uv run python -m worker.forecast --model fr_power_demand --backtest --since 2024-03-01 --version 1 --archived-weather   # older version, same inputs
