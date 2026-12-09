@@ -22,7 +22,8 @@ const STAGES: Stage[] = [
   },
   {
     title: "Next.js site",
-    detail: "Vercel. Server components through a read-only role, with a shared data cache.",
+    detail:
+      "Vercel. Server components through a read-only role; pages rebuilt hourly from cached data.",
   },
 ];
 

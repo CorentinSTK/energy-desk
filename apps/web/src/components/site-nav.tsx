@@ -77,9 +77,29 @@ export function SiteNav() {
           <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
         ))}
       </nav>
-      {/* Narrow screens: a menu button opening a side sheet. */}
+      {/* Phones (below 640 px): a menu button opening a side sheet. */}
       <MobileNav pathname={pathname} />
     </>
+  );
+}
+
+/** 640–880 px wide (a half-screen or zoomed laptop window): the same links on a second row under
+ * the header, scrollable sideways, so they never hide behind a menu button on a computer. */
+export function SiteNavRow() {
+  const pathname = usePathname();
+  return (
+    <nav
+      aria-label="Main"
+      className="hidden items-center overflow-x-auto text-[13px] min-[640px]:flex min-[880px]:hidden"
+    >
+      {MARKETS.map((item) => (
+        <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+      ))}
+      <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
+      {TOOLS.map((item) => (
+        <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+      ))}
+    </nav>
   );
 }
 
@@ -128,7 +148,7 @@ function MobileNav({ pathname }: { pathname: string }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="min-[880px]:hidden" aria-label="Open menu">
+        <Button variant="ghost" size="icon" className="min-[640px]:hidden" aria-label="Open menu">
           <MenuIcon />
         </Button>
       </SheetTrigger>
