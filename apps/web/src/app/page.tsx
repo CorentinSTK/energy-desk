@@ -47,16 +47,18 @@ export const metadata: Metadata = {
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8 sm:py-10">
-      <div className="space-y-2">
+    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:py-8">
+      <div className="space-y-1">
         <p className="text-xs font-medium tracking-[0.14em] text-primary uppercase">
           Market overview
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Energy Desk</h1>
-        <p className="max-w-2xl text-base text-text-secondary">
-          European gas, LNG and power, and global oil, from free official data. Every number links
-          to its source.
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Energy Desk</h1>
+          <p className="text-sm text-text-secondary sm:text-base">
+            European gas, LNG and power, and global oil, from free official data. Every number links
+            to its source.
+          </p>
+        </div>
       </div>
       <Suspense fallback={<HomeSkeleton />}>
         <HomeContent searchParams={searchParams} />
