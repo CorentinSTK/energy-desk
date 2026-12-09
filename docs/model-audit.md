@@ -19,6 +19,7 @@ the verdict. Last reviewed 3 December 2026. Forecast models have their own ADRs 
 | Many versions tested | Forecasts | p-values are per test | Bonferroni reading below |
 | Day-ahead price backtests | Forecasts | Used a perfect weather forecast | Archived forecasts (ADR 0021 revision) |
 | Day-ahead hyperparameters | Forecasts | Fixed once, not validated | Nested selection, version 4 (ADR 0023) |
+| Day-ahead French nuclear input | Forecasts | Realised output adds nothing (p = 0.93, 0.85) | Version 5 rejected (ADR 0026) |
 | EU storage forecast | Forecasts | Sound; richer versions do worse or no better | None (ADR 0024) |
 
 ## Latest-move z-score

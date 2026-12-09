@@ -858,7 +858,8 @@ Built (PRs #96 merged, #97 draft until migration 015 is applied):
 - **Hourly German day-ahead prices** (ADR 0028): daily level plus learned hourly shape. Backtest
   Sept 2024 – Dec 2026, 758 days: 20.1 €/MWh against 30.9 for tomorrow's prices (+35 %, p < 0.0001);
   90 % intervals cover 88.5 % of hours. Shown on the German day-ahead page; issued after the daily run.
-- **Day-ahead v5** (French nuclear output as a feature): backtest running; adopted only if it beats v4.
+- **Day-ahead v5** (French nuclear output as a feature): rejected in both zones (p = 0.93 DE-LU,
+  0.85 FR against v4; ADR 0026).
 - **Tour page** (`/tour`), removed the same day at the owner's request (visitors go to their own
   market; the post will point to what to look at); a multiple-testing reading in the model audit.
 
@@ -869,3 +870,7 @@ weather); both caught before going live, with tests.
 Limits: the first live day-ahead errors (5 days, a very volatile week) are far above the backtest's;
 30 scored days are needed before the drift monitor can judge. A local e2e run against the production
 database tripped the pooler's circuit breaker for two minutes (memory note: one worker).
+
+Later the same day (PR #98): Brent volatility research note (ADR 0029: no model beats HAR
+significantly, gradient boosting significantly worse), chart bands and Berlin-time hourly axis
+(fixes the hourly chart showing the visitor's clock), tour page removed at the owner's request.
