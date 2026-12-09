@@ -845,3 +845,26 @@ Still open:
   issued before its backtest errors were stored, and forecasts are never revised.
 - Limitations: GitHub scheduled runs can be delayed or skipped; a run after the auction results
   issues nothing for that target (no leak, but a gap).
+
+## 2026-12-09 — Milestone V: reliability, free fundamentals, hourly prices
+
+Built (PRs #96 merged, #97 draft until migration 015 is applied):
+- **Reliability**: backtest writes retry on connection errors; a second schedule slot (02:30 UTC)
+  backs up the 22:30 run, which GitHub started nine hours late on 8 December.
+- **Free fundamentals checked live** (ADR 0027): TSO wind and solar forecasts (SMARD) are published
+  after the auction, so not usable; the ECMWF ensemble (51 runs) now gives the weather outlook a
+  10th–90th percentile band and median (migration 015); NVE reservoir statistics for Norway (weekly
+  since 1995) are on the power page; the Rhine at Kaub is deferred (31 days of history).
+- **Hourly German day-ahead prices** (ADR 0028): daily level plus learned hourly shape. Backtest
+  Sept 2024 – Dec 2026, 758 days: 20.1 €/MWh against 30.9 for tomorrow's prices (+35 %, p < 0.0001);
+  90 % intervals cover 88.5 % of hours. Shown on the German day-ahead page; issued after the daily run.
+- **Day-ahead v5** (French nuclear output as a feature): backtest running; adopted only if it beats v4.
+- **Tour page** (`/tour`) and a multiple-testing reading in the model audit.
+
+Found and fixed on the way: the hourly model forecast spring-forward days (a non-existent hour
+collided with the next one) and, live, refitted without training rows (only the issue day had
+weather); both caught before going live, with tests.
+
+Limits: the first live day-ahead errors (5 days, a very volatile week) are far above the backtest's;
+30 scored days are needed before the drift monitor can judge. A local e2e run against the production
+database tripped the pooler's circuit breaker for two minutes (memory note: one worker).

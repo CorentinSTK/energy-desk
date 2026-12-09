@@ -8,12 +8,16 @@ from worker.forecast.data import History, Series
 from worker.forecast.models import da_price
 from worker.forecast.models.da_price import observed_weather
 from worker.forecast.models.da_price_v3 import (
+    CANDIDATES,
     CARBON,
     FEATURE_NAMES,
+    FEATURE_NAMES_V5,
     HOURLY_CODES,
+    NUCLEAR,
     PRICE_CODES,
     TTF,
     DayAheadPriceV3,
+    DayAheadPriceV5,
     inputs_v3,
 )
 
@@ -110,3 +114,43 @@ def test_version_4_selects_at_refit_and_records_the_choice() -> None:
     [f] = model.forecast(history.as_of(model.cutoffs(issued)), issued)
     assert model.version == "4"
     assert str(f.inputs["selected"]).startswith(("half-life 90 d", "half-life 180 d"))
+
+
+def v5_history(gap: date | None = None) -> History:
+    """The v3 market plus French nuclear output (MW), optionally missing one day."""
+    base = v3_history()
+    dates = base[PRICE_CODES["de_lu"]].dates
+    kept = [d for d in dates if d != gap]
+    nuclear = Series(kept, [40_000.0 + 100 * (d.toordinal() % 30) for d in kept])
+    return History({**base.series, NUCLEAR: nuclear})
+
+
+def test_v5_reads_nuclear_up_to_the_day_before_the_issue() -> None:
+    history = v5_history()
+    model = DayAheadPriceV5(ZONE, observed_weather(history, french=False), set(), CANDIDATES[:1])
+    issued = date(2022, 11, 16)
+    assert model.cutoffs(issued)[NUCLEAR] == issued - timedelta(days=1)
+    assert NUCLEAR in model.inputs and model.inputs[: len(inputs_v3(ZONE))] == inputs_v3(ZONE)
+    [f] = model.forecast(history.as_of(model.cutoffs(issued)), issued)
+    assert f.inputs["selected"]
+    row = model._row(
+        history,
+        f.target,
+        observed_weather(history, False)(issued, [f.target])[0][f.target],
+        observed_weather(history, False)(issued, [issued + timedelta(days=1)])[0][
+            issued + timedelta(days=1)
+        ],
+    )
+    assert row is not None and len(row) == len(FEATURE_NAMES_V5) == 25
+    latest = issued - timedelta(days=1)
+    expected = history[NUCLEAR].get(latest)
+    week_before = history[NUCLEAR].get(latest - timedelta(days=7))
+    assert expected is not None and week_before is not None
+    assert row[-2:] == [expected, expected - week_before]
+
+
+def test_v5_issues_nothing_without_the_nuclear_value() -> None:
+    issued = date(2022, 11, 16)
+    history = v5_history(gap=issued - timedelta(days=1))
+    model = DayAheadPriceV5(ZONE, observed_weather(history, french=False), set(), CANDIDATES[:1])
+    assert model.forecast(history.as_of(model.cutoffs(issued)), issued) == []

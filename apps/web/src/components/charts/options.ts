@@ -249,11 +249,40 @@ export interface MultiLineInput {
   stacked?: boolean;
   /** Dated events drawn as labelled vertical lines (e.g. a source's disruption notices). */
   events?: { date: string; label: string }[];
+  /** A shaded range between two series on the same dates (e.g. an ensemble's 10th-90th
+   * percentiles), drawn behind the lines; the tooltip shows "low – high". */
+  band?: { name: string; low: TimeSeriesPoint[]; high: TimeSeriesPoint[] };
+}
+
+const BAND_BASE = "band-base";
+
+/** The band as an invisible base at `low` plus the stacked height `high − low`, by date. */
+export function bandSeries(
+  low: TimeSeriesPoint[],
+  high: TimeSeriesPoint[],
+): { base: TimeSeriesPoint[]; height: TimeSeriesPoint[] } {
+  const top = new Map(high.map(([ts, v]) => [ts, v]));
+  const pairs = low.flatMap(([ts, lo]): [string, number, number][] => {
+    const hi = top.get(ts);
+    return lo === null || hi === null || hi === undefined ? [] : [[ts, lo, hi]];
+  });
+  return {
+    base: pairs.map(([ts, lo]) => [ts, lo]),
+    height: pairs.map(([ts, lo, hi]) => [ts, hi - lo]),
+  };
 }
 
 /** Several series on one axis (same unit), categorical colours, legend on top. */
 export function multiLineOption(t: ChartTokens, s: MultiLineInput): EChartsCoreOption {
   const base = baseOption(t);
+  const band = s.band && bandSeries(s.band.low, s.band.high);
+  const bandRange = (ts: string | undefined) => {
+    const lo = s.band?.low.find(([d]) => d === ts)?.[1];
+    const hi = s.band?.high.find(([d]) => d === ts)?.[1];
+    return lo === undefined || lo === null || hi === undefined || hi === null
+      ? "—"
+      : `${formatNumber(lo, s.decimals)} – ${formatNumber(hi, s.decimals)} ${s.unit}`;
+  };
   return {
     ...base,
     color: t.series,
@@ -262,20 +291,26 @@ export function multiLineOption(t: ChartTokens, s: MultiLineInput): EChartsCoreO
       formatter: (params: TooltipParam[]) => {
         const first = params[0];
         const date = s.series[0]?.data[first.dataIndex]?.[0];
-        const rows = params.map((p) => {
-          const value = (p.value as [string, number | null] | undefined)?.[1] ?? null;
-          return tooltipRow(
-            p.marker ?? "",
-            p.seriesName ?? "",
-            `${formatNumber(value, s.decimals)} ${s.unit}`,
-          );
-        });
+        const rows = params
+          .filter((p) => p.seriesName !== BAND_BASE)
+          .map((p) => {
+            const point = p.value as [string, number | null] | undefined;
+            if (s.band && p.seriesName === s.band.name) {
+              return tooltipRow(p.marker ?? "", s.band.name, bandRange(point?.[0]));
+            }
+            return tooltipRow(
+              p.marker ?? "",
+              p.seriesName ?? "",
+              `${formatNumber(point?.[1] ?? null, s.decimals)} ${s.unit}`,
+            );
+          });
         return `${formatDate(typeof first.axisValue === "number" ? new Date(first.axisValue) : (date ?? null))}${rows.join("")}`;
       },
     },
     legend: {
       top: 0,
       type: "scroll",
+      data: [...s.series.map((l) => l.name), ...(s.band ? [s.band.name] : [])],
       icon: "roundRect",
       itemWidth: 12,
       itemHeight: 4,
@@ -286,33 +321,60 @@ export function multiLineOption(t: ChartTokens, s: MultiLineInput): EChartsCoreO
     // A stack is read from zero: a cut axis would distort the parts' shares.
     yAxis: s.stacked ? { ...valueAxis(t, s.decimals), scale: false } : valueAxis(t, s.decimals),
     dataZoom: [{ type: "inside", throttle: 50 }],
-    series: s.series.map((line, index) => ({
-      name: line.name,
-      type: "line",
-      data: line.data,
-      ...(index === 0 && s.events?.length && { markLine: eventLines(t, s.events) }),
-      showSymbol: false,
-      connectNulls: false,
-      sampling: "lttb",
-      ...(line.colorIndex !== undefined && {
-        itemStyle: { color: t.series[line.colorIndex % t.series.length] },
-      }),
-      lineStyle: {
-        width: s.stacked ? 0.5 : LINE_WIDTH,
+    series: [
+      ...s.series.map((line, index) => ({
+        name: line.name,
+        type: "line",
+        data: line.data,
+        ...(index === 0 && s.events?.length && { markLine: eventLines(t, s.events) }),
+        showSymbol: false,
+        connectNulls: false,
+        sampling: "lttb",
         ...(line.colorIndex !== undefined && {
-          color: t.series[line.colorIndex % t.series.length],
+          itemStyle: { color: t.series[line.colorIndex % t.series.length] },
         }),
-      },
-      ...(s.stacked && {
-        stack: "total",
-        areaStyle: {
-          opacity: 0.85,
+        lineStyle: {
+          width: s.stacked ? 0.5 : LINE_WIDTH,
           ...(line.colorIndex !== undefined && {
             color: t.series[line.colorIndex % t.series.length],
           }),
         },
-      }),
-    })),
+        ...(s.stacked && {
+          stack: "total",
+          areaStyle: {
+            opacity: 0.85,
+            ...(line.colorIndex !== undefined && {
+              color: t.series[line.colorIndex % t.series.length],
+            }),
+          },
+        }),
+      })),
+      ...(s.band && band
+        ? [
+            {
+              name: BAND_BASE,
+              type: "line",
+              data: band.base,
+              stack: "band",
+              silent: true,
+              showSymbol: false,
+              lineStyle: { opacity: 0 },
+              z: 1,
+            },
+            {
+              name: s.band.name,
+              type: "line",
+              data: band.height,
+              stack: "band",
+              showSymbol: false,
+              lineStyle: { opacity: 0 },
+              itemStyle: { color: t.band },
+              areaStyle: { color: t.band },
+              z: 1,
+            },
+          ]
+        : []),
+    ],
   };
 }
 

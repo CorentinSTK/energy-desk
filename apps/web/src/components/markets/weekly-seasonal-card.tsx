@@ -10,7 +10,15 @@ import { seasonalLevelTakeaway } from "@/lib/takeaways";
 
 const RECENT_DAYS = 21;
 
-export const WEEKLY_SEASONAL_METHOD = (rangeLabel: string, caveat?: string) => (
+const EIA_SOURCE_NOTE =
+  "EIA weekly figures are estimates from the Weekly Petroleum Status Report, published on " +
+  "Wednesday for the week ending the previous Friday, and revised later in monthly data.";
+
+export const WEEKLY_SEASONAL_METHOD = (
+  rangeLabel: string,
+  caveat?: string,
+  sourceNote: string = EIA_SOURCE_NOTE,
+) => (
   <>
     <p className="font-medium text-foreground">How it is computed</p>
     <p>
@@ -20,8 +28,7 @@ export const WEEKLY_SEASONAL_METHOD = (rangeLabel: string, caveat?: string) => (
     </p>
     <p className="font-medium text-foreground">Caveats</p>
     <p>
-      EIA weekly figures are estimates from the Weekly Petroleum Status Report, published on
-      Wednesday for the week ending the previous Friday, and revised later in monthly data.
+      {sourceNote}
       {caveat ? ` ${caveat}` : ""}
     </p>
   </>
@@ -39,6 +46,10 @@ interface WeeklySeasonalCardProps {
   caveat?: string;
   /** The subject takes a plural verb ("stocks were"). */
   plural?: boolean;
+  /** Source name in the chart footer (default EIA). */
+  source?: string;
+  /** How the source publishes and revises (default: the EIA weekly report). */
+  sourceNote?: string;
 }
 
 /** A weekly series against the same ISO week of the five prior years, in its display unit. */
@@ -52,6 +63,8 @@ export async function WeeklySeasonalCard({
   height,
   caveat,
   plural = false,
+  source = "EIA",
+  sourceNote,
 }: WeeklySeasonalCardProps) {
   const [rows, recent] = await Promise.all([
     attempt(`${code} seasonal`, getSeasonalWeekly(code, ctx.year)),
@@ -90,8 +103,8 @@ export async function WeeklySeasonalCard({
             )
           : undefined
       }
-      method={WEEKLY_SEASONAL_METHOD(ctx.rangeLabel, caveat)}
-      info={chartInfo(meta, ctx.extractionDates, ctx.now, { source: "EIA", unit })}
+      method={WEEKLY_SEASONAL_METHOD(ctx.rangeLabel, caveat, sourceNote)}
+      info={chartInfo(meta, ctx.extractionDates, ctx.now, { source, unit })}
       status={status}
       height={height}
     >

@@ -174,6 +174,8 @@ function VariableCard({
     normal: p.normal,
   }));
   const ts = (day: string) => `${day}T00:00:00Z`;
+  const hasEnsemble = points.some((p) => p.ensembleP10 !== null);
+  const members = points.find((p) => p.ensembleMembers !== null)?.ensembleMembers ?? null;
   const line = (pick: (p: OutlookPoint) => number | null): [string, number][] =>
     points.flatMap((p) => {
       const v = pick(p);
@@ -185,7 +187,7 @@ function VariableCard({
   });
   const info: ChartSourceInfo = {
     ...archive,
-    source: "Open-Meteo (forecast); normals from its archive",
+    source: "Open-Meteo (forecast, ECMWF ensemble); normals from its archive",
     unit,
     lastObservation: points[0]?.issuedOn,
     freshness: undefined,
@@ -202,11 +204,22 @@ function VariableCard({
             calendar day over the five previous years of the observed archive) and the lowest and
             highest of those five years. {spec.why}
           </p>
+          <p className="font-medium text-foreground">Ensemble range</p>
+          <p>
+            The shaded band is the 10th to 90th percentile of the ECMWF ensemble: 51 runs of the
+            same model from slightly different starting conditions
+            {members ? ` (${members} runs in this issue)` : ""}, each turned into the variable as
+            the forecast is (daily mean per site, then the site average). A wide band means the
+            weather is uncertain. The forecast line comes from another model mix (Open-Meteo&apos;s
+            best match, the one the forecast models read), so it can sit outside the band, which is
+            then a disagreement between models. Ensembles tend to be too narrow in the first days,
+            so the band is the ensemble&apos;s range, not an 80% probability.
+          </p>
           <p className="font-medium text-foreground">Caveats</p>
           <p>
-            A single deterministic forecast, less reliable after about five days; not corrected for
-            its bias. Normals come from reanalysis data, which can differ slightly from the forecast
-            model&apos;s climate.
+            Forecasts are less reliable after about five days; neither the forecast nor the ensemble
+            is corrected for its bias. Normals come from reanalysis data, which can differ slightly
+            from the forecast model&apos;s climate.
           </p>
         </>
       }
@@ -217,14 +230,26 @@ function VariableCard({
       <MultiLineChart
         series={[
           { name: "Forecast", data: line((p) => p.forecast), colorIndex: 0 },
+          ...(hasEnsemble
+            ? [{ name: "Ensemble median", data: line((p) => p.ensembleP50), colorIndex: 3 }]
+            : []),
           { name: "Normal (5-yr mean)", data: line((p) => p.normal), colorIndex: 6 },
           { name: "5-yr low", data: line((p) => p.normalMin), colorIndex: 2 },
           { name: "5-yr high", data: line((p) => p.normalMax), colorIndex: 1 },
         ]}
+        band={
+          hasEnsemble
+            ? {
+                name: "Ensemble 10–90%",
+                low: line((p) => p.ensembleP10),
+                high: line((p) => p.ensembleP90),
+              }
+            : undefined
+        }
         unit={unit}
         decimals={spec.decimals}
         height={HEIGHT}
-        ariaLabel={`${spec.name}: ten-day forecast against the five-year normal`}
+        ariaLabel={`${spec.name}: ten-day forecast and ensemble range against the five-year normal`}
       />
     </ChartCard>
   );

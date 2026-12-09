@@ -18,8 +18,9 @@ from datetime import UTC, date, datetime, timedelta
 import httpx
 import psycopg
 
+from worker.catalog import load_catalog
 from worker.config import get_settings, require
-from worker.forecast import archived_weather, outlook, registry
+from worker.forecast import archived_weather, ensemble, outlook, registry
 from worker.forecast import price_weather as price_weather_module
 from worker.forecast.backtest import backtest
 from worker.forecast.core import Forecast, Model, with_interval
@@ -35,7 +36,7 @@ from worker.forecast.live_inputs import (
 )
 from worker.forecast.metrics import score
 from worker.forecast.models import da_price, fr_power
-from worker.forecast.models.da_price_v3 import DayAheadPriceV3, DayAheadPriceV4, inputs_v3
+from worker.forecast.models.da_price_v3 import DayAheadPriceV3, DayAheadPriceV4, DayAheadPriceV5
 from worker.forecast.models.eu_storage import EuStorage30d
 from worker.forecast.models.fr_power import CITY_WEIGHTS, FrPowerDemand, observed_weather
 from worker.forecast.models.fr_power_v2 import FrPowerDemandV2, observed_temperatures
@@ -58,8 +59,18 @@ RETIRED = {"us_crude_stocks"}
 #: replaces the current one, or to re-run an old one on the same inputs.
 OTHER_VERSIONS: dict[str, dict[str, type[Model]]] = {
     "fr_power_demand": {"1": FrPowerDemand, "2": FrPowerDemandV2},
-    "de_lu_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3, "4": DayAheadPriceV4},
-    "fr_da_price": {"2": da_price.DayAheadPrice, "3": DayAheadPriceV3, "4": DayAheadPriceV4},
+    "de_lu_da_price": {
+        "2": da_price.DayAheadPrice,
+        "3": DayAheadPriceV3,
+        "4": DayAheadPriceV4,
+        "5": DayAheadPriceV5,
+    },
+    "fr_da_price": {
+        "2": da_price.DayAheadPrice,
+        "3": DayAheadPriceV3,
+        "4": DayAheadPriceV4,
+        "5": DayAheadPriceV5,
+    },
 }
 
 #: Archived weather forecasts exist for all eight French cities from this date (ADR 0020).
@@ -91,8 +102,9 @@ def model_inputs(model_id: str, version: str | None = None) -> Sequence[str]:
     """Series a model reads, known before it is built (the price models have one per zone)."""
     if model_id.endswith("_da_price"):
         zone = da_price.ZONES[model_id.removesuffix("_da_price")]
-        if issubclass(model_class(model_id, version), DayAheadPriceV3):
-            return inputs_v3(zone)
+        cls = model_class(model_id, version)
+        if issubclass(cls, DayAheadPriceV3):
+            return cls.inputs_for(zone)
         return da_price.inputs_for(zone)
     return model_class(model_id, version).inputs
 
@@ -177,7 +189,7 @@ def build_models(
                 else:
                     price_weather = da_price.observed_weather(history, zone.french)
                 cls = model_class(model_id, version)
-                if cls is DayAheadPriceV3 or cls is DayAheadPriceV4:
+                if isinstance(cls, type) and issubclass(cls, DayAheadPriceV3):
                     models.append(cls(zone, price_weather, fetch_holidays(client)))
                 else:
                     holidays = fetch_holidays(client) if zone.french else None
@@ -246,6 +258,37 @@ def run(args: argparse.Namespace) -> int:
 OUTLOOK_DAYS = 10
 
 
+def outlook_ensembles(client: httpx.Client) -> dict[str, dict[date, ensemble.Band]]:
+    """ECMWF ensemble bands of the three outlook variables, built as the single forecast is."""
+    cities: dict[str, tuple[str, str]] = {}
+    for spec in load_catalog("open_meteo").series:
+        lat, lon = spec.source_ref.split(",")
+        cities[spec.code.split(".")[2]] = (lat, lon)
+    wind = price_weather_module.site_locations("wind100")
+    solar = price_weather_module.site_locations("radiation")
+    return {
+        "fr_temperature": ensemble.fetch_bands(
+            client,
+            cities,
+            {c: CITY_WEIGHTS[c] for c in cities},
+            "temperature_2m",
+            "Europe/Paris",
+        ),
+        "de_wind": ensemble.fetch_bands(
+            client, wind, dict.fromkeys(wind, 1.0), "wind_speed_100m", price_weather_module.TIMEZONE
+        ),
+        "de_solar": ensemble.fetch_bands(
+            client,
+            solar,
+            dict.fromkeys(solar, 1.0),
+            "shortwave_radiation",
+            price_weather_module.TIMEZONE,
+            total=True,
+            unit=("Wh/m²", "MJ/m²"),
+        ),
+    }
+
+
 def issue_outlook(conn: psycopg.Connection, history: History, dry_run: bool) -> None:
     """Store today's ten-day weather outlook with its normals (migration 014)."""
     today = datetime.now(UTC).date()
@@ -253,6 +296,12 @@ def issue_outlook(conn: psycopg.Connection, history: History, dry_run: bool) -> 
     with make_client() as client:
         temperatures, _ = forecast_weather(client)(targets)
         price_weather, _ = forecast_price_weather(client, False)(today, targets)
+        try:
+            spreads = outlook_ensembles(client)
+        except (httpx.HTTPError, KeyError, ValueError) as error:
+            # The band is an addition: without it the outlook is still stored, with the gap shown.
+            print(f"[weather_outlook] ensemble unavailable: {error}", file=sys.stderr)
+            spreads = {}
     rows = outlook.build_outlook(
         history,
         today,
@@ -261,6 +310,7 @@ def issue_outlook(conn: psycopg.Connection, history: History, dry_run: bool) -> 
             "de_wind": {d: w.wind for d, w in price_weather.items()},
             "de_solar": {d: w.solar for d, w in price_weather.items()},
         },
+        spreads,
     )
     print(f"[weather_outlook] {len(rows)} rows for {today}")
     if not dry_run:

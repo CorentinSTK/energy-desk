@@ -25,6 +25,7 @@ from worker.sources.entsoe import EntsoeSource
 from worker.sources.entsog import EntsogSource
 from worker.sources.fred import FredSource
 from worker.sources.gie import GieAgsiSource, GieAlsiSource
+from worker.sources.nve import NveSource
 from worker.sources.odre import OdreSource
 from worker.sources.open_meteo import OpenMeteoSource
 from worker.sources.open_meteo_de import OpenMeteoDeSource
@@ -43,6 +44,7 @@ SOURCES: dict[str, Callable[[], Source]] = {
     "fred": FredSource,
     "gie_agsi": GieAgsiSource,
     "gie_alsi": GieAlsiSource,
+    "nve": NveSource,
     "odre": OdreSource,
     "open_meteo": OpenMeteoSource,
     "open_meteo_de": OpenMeteoDeSource,

@@ -31,6 +31,8 @@ a stored observation. Missing data is shown as missing, never estimated.
     settings chosen inside the walk-forward), backtested on the weather forecasts available at the
     time: more than 40 % better than tomorrow's price in Germany; each version's gain is tested (a
     French gain that did not hold is stated on the page).
+  - Hourly German day-ahead prices: the daily level plus a learned hourly shape, about a third
+    more accurate than tomorrow's prices hour by hour (backtest 2024–2026, tested on daily losses).
   - A US crude stocks model that never beat "no change" is kept on the site as a retired, documented
     failure.
 - **Today and Weather** (`/today`, `/outlook`): the morning sheet (next releases with the last value

@@ -156,6 +156,12 @@ class DayAheadPriceV3(Model):
     horizon_unit = "day"
     version = "3"
     interval_scale_window = 30  # as version 2 (ADR 0018)
+    feature_names: tuple[str, ...] = FEATURE_NAMES
+
+    @staticmethod
+    def inputs_for(zone: Zone) -> tuple[str, ...]:
+        """Series this version reads, known before it is built."""
+        return inputs_v3(zone)
 
     def __init__(
         self,
@@ -174,7 +180,7 @@ class DayAheadPriceV3(Model):
             "price change, with wind, sunshine, gas and carbon prices, the coupled zone's price "
             "and tomorrow's hourly price shape."
         )
-        self.inputs = inputs_v3(zone)
+        self.inputs = self.inputs_for(zone)
         self._target_weather = target_weather
         self._holidays = holidays
         self._trees = dict(trees)
@@ -298,7 +304,7 @@ class DayAheadPriceV3(Model):
         point = known + float(model.predict(np.asarray([row]))[0])
         inputs: dict[str, object] = {
             name: round(value, 2)
-            for name, value in zip(FEATURE_NAMES, row, strict=True)
+            for name, value in zip(self.feature_names, row, strict=True)
             if name
             in (
                 "price_tomorrow",
@@ -352,3 +358,63 @@ class DayAheadPriceV4(DayAheadPriceV3):
             "and tomorrow's hourly price shape; hyperparameters chosen at each refit on the latest "
             "three months."
         )
+
+
+#: French nuclear output, daily mean MW (RTE éCO2mix via ODRÉ, Licence Ouverte).
+NUCLEAR = "odre.fr.gen.nuclear"
+NUCLEAR_CHANGE_DAYS = 7
+FEATURE_NAMES_V5 = (*FEATURE_NAMES, "fr_nuclear", "fr_nuclear_change_week")
+
+
+class DayAheadPriceV5(DayAheadPriceV4):
+    """Version 5 (ADR 0026): version 4 plus French nuclear output, the largest driver of French
+    prices that versions 2-4 did not read. Free data has no nuclear availability forecast, but the
+    output is very persistent (outages last weeks), so the latest complete day's output and its
+    change over a week stand in for availability. éCO2mix is near real time; the day before the
+    issue is complete at 22:30 UTC, so that is the latest value used. Both zones read it: France
+    exports to Germany when its nuclear runs high."""
+
+    version = "5"
+    feature_names = FEATURE_NAMES_V5
+
+    @staticmethod
+    def inputs_for(zone: Zone) -> tuple[str, ...]:
+        return (*inputs_v3(zone), NUCLEAR)
+
+    def __init__(
+        self,
+        zone: Zone,
+        target_weather: WeatherForTargets,
+        holidays: set[date],
+        candidates: tuple[Candidate, ...] = CANDIDATES,
+    ) -> None:
+        super().__init__(zone, target_weather, holidays, candidates=candidates)
+        self.description = (
+            f"{zone.name} day-ahead base price two days ahead from gradient-boosted trees on the "
+            "price change, with wind, sunshine, gas and carbon prices, French nuclear output, the "
+            "coupled zone's price and tomorrow's hourly price shape; hyperparameters chosen at "
+            "each refit on the latest three months."
+        )
+
+    def cutoffs(self, issued: date) -> dict[str, date]:
+        out = super().cutoffs(issued)
+        out[NUCLEAR] = issued - timedelta(days=1)
+        return out
+
+    def _row(
+        self,
+        history: History,
+        target: date,
+        weather: TargetWeather | None,
+        weather_before: TargetWeather | None,
+    ) -> list[float] | None:
+        row = super()._row(history, target, weather, weather_before)
+        if row is None:
+            return None
+        latest = target - timedelta(days=HORIZON + 1)  # the day before the issue day
+        nuclear = history[NUCLEAR]
+        now = nuclear.get(latest)
+        before = nuclear.get(latest - timedelta(days=NUCLEAR_CHANGE_DAYS))
+        if now is None or before is None:
+            return None
+        return [*row, now, now - before]

@@ -66,3 +66,7 @@ jobs:
           else
             uv run --no-dev python -m worker.forecast --model "$MODEL" --issue
           fi
+      - name: Hourly prices (after the daily forecast, its level; ADR 0028)
+        # Runs even if another model failed: without the German level it issues nothing and says so.
+        if: ${{ !cancelled() && (inputs.mode || 'issue') == 'issue' && contains(fromJSON('["all","de_lu_da_price"]'), inputs.model || 'all') }}
+        run: uv run --no-dev python -m worker.forecast.hourly --issue
