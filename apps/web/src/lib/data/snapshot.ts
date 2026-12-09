@@ -29,16 +29,13 @@ const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
 /** Latest-value measures for several series at once, keyed by code. Series without data are absent. */
 export async function getSnapshots(codes: string[]): Promise<Map<string, Snapshot>> {
-  // In-memory first (free, per server instance), then the shared remote cache:
-  // a remote read only on a local miss (Vercel bills remote reads).
+  // Cached in each server instance's memory for an hour (ADR 0030): no shared, billed cache.
   "use cache";
   cacheLife("hours");
-  return getSnapshotsRemote(codes);
+  return getSnapshotsQuery(codes);
 }
 
-async function getSnapshotsRemote(codes: string[]): Promise<Map<string, Snapshot>> {
-  "use cache: remote";
-  cacheLife("hours");
+async function getSnapshotsQuery(codes: string[]): Promise<Map<string, Snapshot>> {
   const rows = await query(
     "getSnapshots",
     (sql) => sql`

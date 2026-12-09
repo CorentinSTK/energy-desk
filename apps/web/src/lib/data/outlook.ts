@@ -25,16 +25,13 @@ export interface OutlookPoint {
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
 export async function getWeatherOutlook(): Promise<OutlookPoint[]> {
-  // In-memory first (free, per server instance), then the shared remote cache:
-  // a remote read only on a local miss (Vercel bills remote reads).
+  // Cached in each server instance's memory for an hour (ADR 0030): no shared, billed cache.
   "use cache";
   cacheLife("hours");
-  return getWeatherOutlookRemote();
+  return getWeatherOutlookQuery();
 }
 
-async function getWeatherOutlookRemote(): Promise<OutlookPoint[]> {
-  "use cache: remote";
-  cacheLife("hours");
+async function getWeatherOutlookQuery(): Promise<OutlookPoint[]> {
   const rows = await query(
     "getWeatherOutlook",
     (sql) => sql`

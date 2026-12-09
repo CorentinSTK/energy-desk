@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { ErrorState } from "@/components/error-state";
@@ -51,9 +51,12 @@ export default function ForecastsPage() {
 }
 
 async function Scoreboard() {
-  await connection();
+  // Prerendered and rebuilt at most hourly (ADR 0030); a failed load is retried within minutes.
+  "use cache";
+  cacheLife("hours");
   const ctx = isDatabaseConfigured() ? await loadContext(new Date(), "forecasts") : null;
   if (!ctx) {
+    cacheLife("minutes");
     return (
       <Card>
         <CardContent>

@@ -1,4 +1,4 @@
-import { connection } from "next/server";
+import { cacheLife } from "next/cache";
 
 import { getSeriesCatalog } from "@/lib/data/catalog";
 import { isDatabaseConfigured } from "@/lib/data/db";
@@ -17,9 +17,11 @@ function Figure({ value, label }: { value: string; label: string }) {
   );
 }
 
-/** Size of the project, read from the catalogue at request time (never typed in by hand). */
+/** Size of the project, read from the catalogue at most hourly (never typed in by hand). */
 export async function KeyFigures() {
-  await connection();
+  // Prerendered and rebuilt at most hourly (ADR 0030); a failed load is retried within minutes.
+  "use cache";
+  cacheLife("hours");
   let catalog;
   try {
     catalog = isDatabaseConfigured() ? await getSeriesCatalog() : null;
@@ -27,7 +29,10 @@ export async function KeyFigures() {
     console.error(`[about] catalogue query failed: ${describeDatabaseError(error)}`);
     catalog = null;
   }
-  if (!catalog) return null;
+  if (!catalog) {
+    cacheLife("minutes");
+    return null;
+  }
   const sources = new Set(catalog.map((s) => s.source)).size;
   const observations = catalog.reduce((sum, s) => sum + s.observationCount, 0);
   const firstYear = catalog

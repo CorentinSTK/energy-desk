@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { ChartCard, type ChartSourceInfo } from "@/components/chart-card";
@@ -120,10 +120,13 @@ export default function OutlookPage() {
 }
 
 async function OutlookContent() {
-  await connection();
+  // Prerendered and rebuilt at most hourly (ADR 0030); a failed load is retried within minutes.
+  "use cache";
+  cacheLife("hours");
   const ctx = isDatabaseConfigured() ? await loadContext(new Date(), "outlook") : null;
   const points = ctx ? await attempt("weather outlook", getWeatherOutlook()) : null;
   if (!ctx || points === null) {
+    cacheLife("minutes");
     return (
       <Card>
         <CardContent>
