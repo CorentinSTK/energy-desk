@@ -13,30 +13,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { MARKETS, type NavItem, TOOLS } from "@/lib/nav";
 import { cn } from "@/lib/utils";
-
-interface NavItem {
-  href: string;
-  label: string;
-}
-
-const MARKETS: NavItem[] = [
-  { href: "/markets/gas", label: "Gas" },
-  { href: "/markets/lng", label: "LNG" },
-  { href: "/markets/power", label: "Power" },
-  { href: "/markets/crude", label: "Crude" },
-  { href: "/markets/products", label: "Products" },
-  { href: "/markets/lpg", label: "LPG" },
-  { href: "/markets/freight", label: "Freight" },
-];
-
-const TOOLS: NavItem[] = [
-  { href: "/today", label: "Today" },
-  { href: "/outlook", label: "Weather" },
-  { href: "/research", label: "Research" },
-  { href: "/forecasts", label: "Forecasts" },
-  { href: "/data", label: "Data" },
-];
 
 function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
