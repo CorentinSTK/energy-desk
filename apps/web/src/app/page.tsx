@@ -40,7 +40,7 @@ import { freshnessStatus } from "@/lib/freshness";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Energy Desk — European energy markets from free official data",
+  title: "Energy Desk: European energy markets from free official data",
   description:
     "A map of European gas storage, power prices and pump prices against their five-year norms, the oil benchmarks, and what stands out today.",
 };

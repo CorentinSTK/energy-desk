@@ -3,8 +3,15 @@ import Link from "next/link";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { RESEARCH_NOTES } from "@/lib/research/notes";
+import { type NoteKind, RESEARCH_NOTES } from "@/lib/research/notes";
 import { AUTHOR } from "@/lib/site";
+import { cn } from "@/lib/utils";
+
+/** Research notes and trade ideas are told apart at a glance. */
+const KIND_STYLE: Record<NoteKind, string> = {
+  Research: "border-primary/50 bg-primary/10 text-primary",
+  "Trade idea": "border-warning/50 bg-warning/10 text-warning",
+};
 
 export const metadata: Metadata = {
   title: "Research — Energy Desk",
@@ -28,7 +35,14 @@ export default function ResearchPage() {
             <Card className="transition-colors hover:bg-muted/40">
               <CardContent className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full border px-2 py-0.5 font-medium">{note.kind}</span>
+                  <span
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 font-medium",
+                      KIND_STYLE[note.kind],
+                    )}
+                  >
+                    {note.kind}
+                  </span>
                   {note.status && (
                     <span className="rounded-full bg-muted px-2 py-0.5 text-text-secondary">
                       {note.status}
