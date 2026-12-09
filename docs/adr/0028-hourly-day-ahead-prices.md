@@ -37,7 +37,7 @@ Forecast each hour of the day after tomorrow, issued with the daily model (eveni
   as target: one row per hour, so the immutability and known-outcome triggers apply unchanged. The
   web shows it on the German day-ahead page, not as a separate model.
 
-## Research (before building, `scratchpad` script, same design)
+## Research (before building; a one-off script with the same design)
 
 806 test days, 1 September 2024 – 7 December 2026, monthly walk-forward refits; daily mean of the
 hourly absolute error, €/MWh:
@@ -52,6 +52,20 @@ hourly absolute error, €/MWh:
 
 On the shape alone (level removed), the learned shape's error is 15.27 against 22.83 for
 tomorrow's shape (p < 0.0001): most of the gain is the shape, not the level.
+
+## Stored backtest (`python -m worker.forecast.hourly --backtest`, 9 December 2026)
+
+Issues from 1 September 2024 to 8 December 2026: 18 672 hourly forecasts, 775 complete days scored
+(clock-change days and days without the archived weather or a stored level are not forecast).
+
+| Against | Model MAE | Baseline MAE | Skill | Diebold-Mariano |
+|---|---|---|---|---|
+| Tomorrow's price at the same hour | 20.00 | 30.87 | +35 % | −17.4, p < 0.0001 |
+| Same hour a week before | 20.00 | 39.93 | +50 % | −13.2, p < 0.0001 |
+
+The 90 % intervals covered 88.0 % of 17 400 hours: slightly narrow, because errors cluster on
+volatile days that the yearly per-hour errors average out. Stated on the page; a scaled interval
+like the daily model's (ADR 0018) is the next step if live coverage stays below 90 %.
 
 ## Consequences
 

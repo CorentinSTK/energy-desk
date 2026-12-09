@@ -111,17 +111,27 @@ async function ForecastDetail({
   }
   const from = daysAgo(ctx.now, HISTORY_DAYS);
   const hourly = model.id === HOURLY_LEVEL_MODEL;
-  const [scores, latest, backtest, live, evaluations, intervals, hourlyLatest, hourlyEvaluations] =
-    await Promise.all([
-      attempt("scores", getScores(model.id)),
-      attempt("latest", getLatestLive(model.id)),
-      attempt("backtest", getForecasts(model.id, "backtest", horizon, from)),
-      attempt("live", getForecasts(model.id, "live", horizon, from)),
-      attempt("evaluations", getEvaluations(model.id)),
-      attempt("intervals", getIntervalQuality(model.id)),
-      hourly ? attempt("hourly latest", getLatestLive(HOURLY_MODEL_ID)) : null,
-      hourly ? attempt("hourly evaluations", getEvaluations(HOURLY_MODEL_ID)) : null,
-    ]);
+  const [
+    scores,
+    latest,
+    backtest,
+    live,
+    evaluations,
+    intervals,
+    hourlyLatest,
+    hourlyEvaluations,
+    hourlyIntervals,
+  ] = await Promise.all([
+    attempt("scores", getScores(model.id)),
+    attempt("latest", getLatestLive(model.id)),
+    attempt("backtest", getForecasts(model.id, "backtest", horizon, from)),
+    attempt("live", getForecasts(model.id, "live", horizon, from)),
+    attempt("evaluations", getEvaluations(model.id)),
+    attempt("intervals", getIntervalQuality(model.id)),
+    hourly ? attempt("hourly latest", getLatestLive(HOURLY_MODEL_ID)) : null,
+    hourly ? attempt("hourly evaluations", getEvaluations(HOURLY_MODEL_ID)) : null,
+    hourly ? attempt("hourly intervals", getIntervalQuality(HOURLY_MODEL_ID)) : null,
+  ]);
   const { unit, factor } = displayUnit(ctx.series.get(model.targetCode)?.unit ?? "");
   const errorUnit = unit === "%" ? "pts" : unit;
 
@@ -147,6 +157,7 @@ async function ForecastDetail({
         <HourlyProfile
           rows={hourlyLatest}
           evaluations={hourlyEvaluations}
+          intervals={hourlyIntervals}
           unit={unit}
           height={CHART_HEIGHT}
         />

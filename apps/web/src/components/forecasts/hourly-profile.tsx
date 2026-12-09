@@ -1,7 +1,7 @@
 import { ChartCard, type ChartSourceInfo } from "@/components/chart-card";
 import { MultiLineChart } from "@/components/charts/multi-line-chart";
 import type { TimeSeriesPoint } from "@/components/charts/options";
-import type { ForecastEvaluation, ForecastRow } from "@/lib/data/forecasts";
+import type { ForecastEvaluation, ForecastRow, IntervalQuality } from "@/lib/data/forecasts";
 import { formatDate, formatNumber } from "@/lib/format";
 import { berlinHour, hourlyTakeaway } from "@/lib/forecasts/hourly";
 
@@ -9,6 +9,8 @@ interface HourlyProfileProps {
   /** The latest live issue of the hourly model, any order; null when it failed to load. */
   rows: ForecastRow[] | null;
   evaluations: ForecastEvaluation[] | null;
+  /** Stored interval quality of the hourly model (web.forecast_intervals). */
+  intervals: IntervalQuality[] | null;
   unit: string;
   height: number;
 }
@@ -19,7 +21,7 @@ const BENCHMARK_NAMES: Record<string, string> = {
 };
 
 /** The hourly forecast of the latest issue (ADR 0028) and its record against the hourly baselines. */
-export function HourlyProfile({ rows, evaluations, unit, height }: HourlyProfileProps) {
+export function HourlyProfile({ rows, evaluations, intervals, unit, height }: HourlyProfileProps) {
   const sorted = [...(rows ?? [])].sort((a, b) => a.targetTs.localeCompare(b.targetTs));
   const line = (pick: (r: ForecastRow) => number | null): TimeSeriesPoint[] =>
     sorted.flatMap((r) => {
@@ -127,6 +129,17 @@ export function HourlyProfile({ rows, evaluations, unit, height }: HourlyProfile
             </tbody>
           </table>
         </div>
+      )}
+      {(intervals ?? []).length > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {(intervals ?? [])
+            .map(
+              (q) =>
+                `${q.kind === "live" ? "Live" : "Backtest"}: the 90% intervals covered ${formatNumber(q.coverage90 * 100, 1)}% of ${formatNumber(q.n, 0)} hours`,
+            )
+            .join("; ")}
+          .
+        </p>
       )}
     </ChartCard>
   );
