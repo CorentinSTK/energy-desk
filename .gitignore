@@ -31,3 +31,6 @@ __pycache__/
 build/
 npm-debug.log*
 blob-report/
+
+# One-off setup prompt from the project's start, kept locally only
+KICKOFF_PROMPT.md
