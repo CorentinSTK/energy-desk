@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
-import { connection } from "next/server";
 import { type ReactNode, Suspense } from "react";
 
 import { ChartCardSkeleton } from "@/components/loading-skeletons";
@@ -248,8 +248,11 @@ export default function DieselCracksNote() {
 }
 
 async function SinceThen() {
-  await connection();
+  // Prerendered and rebuilt at most hourly (ADR 0030); a failed load is retried within minutes.
+  "use cache";
+  cacheLife("hours");
   const ctx = isDatabaseConfigured() ? await loadContext(new Date(), "research") : null;
+  if (!ctx) cacheLife("minutes");
   return (
     <section className="space-y-4">
       <h2 className="text-lg font-semibold">5. What happened since (7 October – 2 December)</h2>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
-import { connection } from "next/server";
 import { type ReactNode, Suspense } from "react";
 
 import { ChartCardSkeleton } from "@/components/loading-skeletons";
@@ -271,9 +271,14 @@ export default function TotalEnergiesOptionNote() {
 }
 
 async function PumpChart() {
-  await connection();
+  // Prerendered and rebuilt at most hourly (ADR 0030); a failed load is retried within minutes.
+  "use cache";
+  cacheLife("hours");
   const ctx = isDatabaseConfigured() ? await loadContext(new Date(), "research") : null;
-  if (!ctx) return null;
+  if (!ctx) {
+    cacheLife("minutes");
+    return null;
+  }
   return (
     <LinesCard
       ctx={ctx}

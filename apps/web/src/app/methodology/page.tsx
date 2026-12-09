@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
-import { connection } from "next/server";
 import { type ReactNode, Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -355,11 +355,14 @@ export default function MethodologyPage() {
 }
 
 async function SourcesTable() {
-  await connection();
+  // Prerendered and rebuilt at most hourly (ADR 0030); a failed load is retried within minutes.
+  "use cache";
+  cacheLife("hours");
   const [catalog, runs] = isDatabaseConfigured()
     ? await Promise.all([attempt("catalog", getSeriesCatalog()), attempt("runs", getRecentRuns())])
     : [null, null];
   if (!catalog) {
+    cacheLife("minutes");
     return <p className="text-negative">The source list could not be loaded; see the data page.</p>;
   }
   const sources = summariseSources(catalog, extractionDates(runs ?? []));

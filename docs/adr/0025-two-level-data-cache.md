@@ -1,6 +1,6 @@
 # ADR 0025 — Two-level data cache: in-memory in front of the remote cache
 
-- Status: accepted
+- Status: superseded by ADR 0030 (9 December 2026)
 - Date: 2026-12-07
 
 ## Context

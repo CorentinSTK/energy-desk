@@ -18,20 +18,17 @@ export async function getNegativeHours(
   fromIso: string,
   timeZone: string,
 ): Promise<MonthCount[][]> {
-  // In-memory first (free, per server instance), then the shared remote cache:
-  // a remote read only on a local miss (Vercel bills remote reads).
+  // Cached in each server instance's memory for an hour (ADR 0030): no shared, billed cache.
   "use cache";
   cacheLife("hours");
-  return getNegativeHoursRemote(codes, fromIso, timeZone);
+  return getNegativeHoursQuery(codes, fromIso, timeZone);
 }
 
-async function getNegativeHoursRemote(
+async function getNegativeHoursQuery(
   codes: string[],
   fromIso: string,
   timeZone: string,
 ): Promise<MonthCount[][]> {
-  "use cache: remote";
-  cacheLife("hours");
   const loaded = await getPointsMany(codes, fromIso);
   return codes.map((code) => negativeHoursByMonth(loaded.get(code) ?? [], timeZone));
 }
@@ -53,22 +50,19 @@ export async function getHourlyProfiles(
   lastYearTo: string,
   timeZone: string,
 ): Promise<HourlyProfiles> {
-  // In-memory first (free, per server instance), then the shared remote cache:
-  // a remote read only on a local miss (Vercel bills remote reads).
+  // Cached in each server instance's memory for an hour (ADR 0030): no shared, billed cache.
   "use cache";
   cacheLife("hours");
-  return getHourlyProfilesRemote(code, recentFrom, lastYearFrom, lastYearTo, timeZone);
+  return getHourlyProfilesQuery(code, recentFrom, lastYearFrom, lastYearTo, timeZone);
 }
 
-async function getHourlyProfilesRemote(
+async function getHourlyProfilesQuery(
   code: string,
   recentFrom: string,
   lastYearFrom: string,
   lastYearTo: string,
   timeZone: string,
 ): Promise<HourlyProfiles> {
-  "use cache: remote";
-  cacheLife("hours");
   const all = await getPoints(code, lastYearFrom);
   const recent = all.filter(([ts]) => ts >= recentFrom);
   const before = all.filter(([ts]) => ts < lastYearTo);
