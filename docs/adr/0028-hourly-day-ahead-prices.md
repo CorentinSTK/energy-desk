@@ -55,15 +55,16 @@ tomorrow's shape (p < 0.0001): most of the gain is the shape, not the level.
 
 ## Stored backtest (`python -m worker.forecast.hourly --backtest`, 9 December 2026)
 
-Issues from 1 September 2024 to 8 December 2026: 18 672 hourly forecasts, 775 complete days scored
-(clock-change days and days without the archived weather or a stored level are not forecast).
+Issues from 1 September 2024 to 8 December 2026: 18 216 hourly forecasts, 758 complete days scored.
+Not forecast: clock-change days, the day after one and the four same weekdays after one (their
+features need that day's prices), and days without the archived weather or a stored level.
 
 | Against | Model MAE | Baseline MAE | Skill | Diebold-Mariano |
 |---|---|---|---|---|
-| Tomorrow's price at the same hour | 20.00 | 30.87 | +35 % | −17.4, p < 0.0001 |
-| Same hour a week before | 20.00 | 39.93 | +50 % | −13.2, p < 0.0001 |
+| Tomorrow's price at the same hour | 20.12 | 30.87 | +35 % | −16.9, p < 0.0001 |
+| Same hour a week before | 20.12 | 39.40 | +49 % | −13.5, p < 0.0001 |
 
-The 90 % intervals covered 88.0 % of 17 400 hours: slightly narrow, because errors cluster on
+The 90 % intervals covered 88.5 % of 16 992 hours: slightly narrow, because errors cluster on
 volatile days that the yearly per-hour errors average out. Stated on the page; a scaled interval
 like the daily model's (ADR 0018) is the next step if live coverage stays below 90 %.
 
