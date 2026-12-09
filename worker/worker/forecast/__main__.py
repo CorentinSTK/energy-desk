@@ -11,7 +11,8 @@ backtest of the same model version.
 
 import argparse
 import sys
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, timedelta
 
 import httpx
@@ -287,11 +288,7 @@ def run_model(
         if not args.dry_run:
             # A backtest computes for up to an hour; the hosted database closes connections idle
             # that long even with keepalives (2 Dec 2026), so results are written on a new one.
-            with connect() as fresh:
-                registry.sync_model(fresh, model)
-                registry.replace_backtest(fresh, model, forecasts)
-                evaluate(fresh, model)
-                fresh.commit()
+            with_retries(lambda: store_backtest(model, forecasts))
         return
     if not args.dry_run:
         registry.sync_model(conn, model)
@@ -307,6 +304,39 @@ def run_model(
     if not args.dry_run:
         evaluate(conn, model)
         conn.commit()
+
+
+#: Waits (seconds) before each new attempt to write a backtest: a dropped network or database
+#: connection after an hour of computation should not lose the hour (8 Dec 2026).
+STORE_RETRY_WAITS = (30.0, 120.0, 300.0)
+
+
+def store_backtest(model: Model, forecasts: list[Forecast]) -> None:
+    """Write a backtest and its evaluation in one transaction on a new connection."""
+    with connect() as fresh:
+        registry.sync_model(fresh, model)
+        registry.replace_backtest(fresh, model, forecasts)
+        evaluate(fresh, model)
+        fresh.commit()
+
+
+def with_retries(
+    action: Callable[[], None],
+    waits: Sequence[float] = STORE_RETRY_WAITS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> None:
+    """Run `action`, retrying after each wait on a connection error (psycopg.OperationalError).
+
+    Safe for actions that run in one transaction: a failed attempt is rolled back by the server.
+    """
+    for wait in waits:
+        try:
+            action()
+            return
+        except psycopg.OperationalError as error:
+            print(f"  database write failed ({error}); retrying in {wait:.0f} s", file=sys.stderr)
+            sleep(wait)
+    action()
 
 
 class StoredModel:

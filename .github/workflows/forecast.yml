@@ -3,9 +3,13 @@ name: Forecast
 # Live forecasts are issued once a day, after the inputs they use are ingested (ODRÉ and Open-Meteo
 # at 14:15 UTC, GIE AGSI+ at 21:30 UTC); each model decides whether the day is one of its issue days
 # (US crude stocks: Tuesdays). Backtests are run by hand. Live forecasts are never rewritten.
+# GitHub can start a scheduled run hours late or drop it (8 Dec 2026: 9 hours late), so a second
+# slot at 02:30 UTC backs up the first; whichever runs second finds the forecasts already issued
+# and adds nothing (registry.already_issued), and the outlook replaces its own day.
 on:
   schedule:
     - cron: "30 22 * * *"
+    - cron: "30 2 * * *"
   workflow_dispatch:
     inputs:
       model:
