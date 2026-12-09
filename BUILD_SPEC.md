@@ -382,6 +382,11 @@ lead, as live): +7.3 % against version 2 in DE-LU (Diebold-Mariano p = 0.01), no
 Version 4 (ADR 0023, from 7 Dec 2026): version 3 with its half-life and tree size chosen at each
 refit on the latest 91 known days (six candidates); +4.1 % (DE-LU) and +4.3 % (FR) against version 3,
 p < 0.001; +13 % and +4.3 % against version 2 (p < 0.001, p = 0.02). Model audit of every descriptive method: `docs/model-audit.md`.
+Hourly DE-LU prices (ADR 0028, from 9 Dec 2026): the daily model's level plus a learned hourly
+shape (gradient boosting on the hour, calendar, hourly wind and sunshine forecasts, tomorrow's known
+shape); stored as `de_lu_da_price_hourly` (one row per hour) and shown on the German day-ahead page.
+Backtest Sept 2024 – Dec 2026: +35 % against tomorrow's price at the same hour (Diebold-Mariano on
+daily losses, p < 0.0001). Clock-change days are not forecast.
 
 ---
 
