@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { SiteNav } from "@/components/site-nav";
+import { SiteNav, SiteNavRow } from "@/components/site-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 /** The brand mark: the author's initials on the accent colour. Decorative; the name carries the meaning. */
@@ -37,6 +37,9 @@ export function SiteHeader() {
           <SiteNav />
           <ThemeToggle />
         </div>
+      </div>
+      <div className="mx-auto hidden w-full max-w-7xl px-4 pb-2 min-[640px]:block min-[880px]:hidden">
+        <SiteNavRow />
       </div>
     </header>
   );
