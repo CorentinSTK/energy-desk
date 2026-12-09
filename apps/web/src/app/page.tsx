@@ -52,13 +52,11 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <p className="text-xs font-medium tracking-[0.14em] text-primary uppercase">
           Market overview
         </p>
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Energy Desk</h1>
-          <p className="text-sm text-text-secondary sm:text-base">
-            European gas, LNG and power, and global oil, from free official data. Every number links
-            to its source.
-          </p>
-        </div>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Energy Desk</h1>
+        <p className="text-base text-text-secondary">
+          European gas, LNG and power, and global oil, from free official data. Every number links
+          to its source.
+        </p>
       </div>
       <Suspense fallback={<HomeSkeleton />}>
         <HomeContent searchParams={searchParams} />
