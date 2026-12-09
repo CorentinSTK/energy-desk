@@ -23,7 +23,6 @@ const PATHS = [
   "/data",
   "/methodology",
   "/about",
-  "/tour",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
