@@ -16,6 +16,7 @@ the verdict. Last reviewed 3 December 2026. Forecast models have their own ADRs 
 | Freight disruption threshold (−40 %) | Freight | Calibrated on known events | None |
 | Lab backtester | Lab | Sound; Sharpe ratio lacked significance | Probabilistic Sharpe ratio added |
 | Forecast evaluation (DM, conformal) | Forecasts | Sound | ADR 0018 |
+| Many versions tested | Forecasts | p-values are per test | Bonferroni reading below |
 | Day-ahead price backtests | Forecasts | Used a perfect weather forecast | Archived forecasts (ADR 0021 revision) |
 | Day-ahead hyperparameters | Forecasts | Fixed once, not validated | Nested selection, version 4 (ADR 0023) |
 | EU storage forecast | Forecasts | Sound; richer versions do worse or no better | None (ADR 0024) |
@@ -123,3 +124,21 @@ expected effect of negative skew.
 - **EU storage** (ADR 0024): beats the seasonal trajectory by 18 % (p < 0.0001); trees and a linear
   extension with LNG and temperature did not beat it.
 - **US crude stocks**: retired, no skill against no change (p = 0.87).
+
+## Multiple testing
+
+Each model change was kept only if a Diebold-Mariano test against the previous version gave p < 0.05.
+Across the forecasts, about a dozen such tests have been run (day-ahead versions 2 to 5 in two zones,
+French demand version 2, two richer storage versions, the hourly model), so a few p-values below 0.05
+are expected by chance alone. With a Bonferroni threshold of 0.05 / 12 ≈ 0.004:
+
+- **Survive**: day-ahead version 4 against version 3 (p = 0.0003 in DE-LU, < 0.0001 in FR), version 4
+  against the baselines, French demand against RTE and the baselines, the hourly model against its
+  baselines (all p < 0.0001).
+- **Do not survive**: version 3 against version 2 in DE-LU (p = 0.011) and version 4 against
+  version 2 in France (p = 0.022). Read as likely, not established.
+
+Version 3 was first tested on the observed weather, then again on the archived forecasts, which
+decided; since version 4, settings are chosen inside the walk-forward and never on the evaluation
+period (nested selection, ADR 0023), which is the main defence. The
+Bonferroni reading is conservative because the tests are positively correlated.
